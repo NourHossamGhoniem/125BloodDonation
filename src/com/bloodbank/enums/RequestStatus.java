@@ -5,5 +5,5 @@ package com.bloodbank.enums;
  * Owner: Shared (agreed Day 1)
  */
 public enum RequestStatus {
-    SUBMITTED, APPROVED, PARTIALLY_FULFILLED, FULFILLED, REJECTED, CANCELLED
+    PENDING, APPROVED, PARTIALLY_FULFILLED, DISPATCHED, DELIVERED, REJECTED, CANCELLED
 }

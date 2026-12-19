@@ -5,5 +5,5 @@ package com.bloodbank.enums;
  * Owner: Shared (agreed Day 1)
  */
 public enum ComponentType {
-    WHOLE_BLOOD, RED_CELLS, PLASMA, PLATELETS
+    WHOLE_BLOOD, RED_CELLS, PLATELETS, PLASMA
 }

@@ -5,5 +5,5 @@ package com.bloodbank.enums;
  * Owner: Shared (agreed Day 1)
  */
 public enum AppointmentStatus {
-    BOOKED, CHECKED_IN, COMPLETED, CANCELLED, NO_SHOW
+    BOOKED, COMPLETED, CANCELLED, NO_SHOW
 }

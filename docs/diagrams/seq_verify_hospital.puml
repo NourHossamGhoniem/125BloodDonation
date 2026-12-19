@@ -1,0 +1,57 @@
+@startuml
+' Owner: Nour - Sequence: Admin verifies (or rejects) a hospital
+skinparam defaultFontName DejaVu Sans
+skinparam shadowing false
+skinparam ArrowColor #333333
+skinparam sequenceParticipantBorderColor #1F7A8C
+skinparam sequenceParticipantBackgroundColor #EAF6F8
+
+actor Administrator as A
+participant ":VerifyHospitalsPanel" as UI
+participant ":AdminController" as C
+participant ":DataStore" as DS
+participant "h:Hospital" as H
+participant ":NotificationService" as NS
+participant "staff:HospitalStaff" as S
+
+A -> UI : open "Verify Hospitals"
+UI -> C : getHospitals(PENDING_VERIFICATION)
+C -> DS : getHospitals()
+DS --> C : hospitals
+C --> UI : pending hospitals
+UI --> A : show table
+
+A -> UI : select hospital, click Verify / Reject
+alt Verify
+  UI -> A : confirm?
+  A -> UI : Yes
+  UI -> C : verifyHospital(h)
+  C -> H : verify()
+  note right of H : PENDING_VERIFICATION -> VERIFIED\n(IllegalStateException if not pending)
+  C -> DS : addLog(admin, "HOSPITAL_VERIFIED", ...)
+else Reject
+  UI -> A : ask reason
+  A -> UI : reason
+  UI -> C : rejectHospital(h, reason)
+  C -> C : check reason not empty
+  C -> H : reject(reason)
+  note right of H : PENDING_VERIFICATION -> REJECTED
+  C -> DS : addLog(admin, "HOSPITAL_REJECTED", ...)
+end
+
+loop for each staff in h.getStaff()
+  C -> NS : notifyUser(staff, message)
+  loop up to 3 attempts while not sent
+    NS -> NS : trySendSms(phone)
+  end
+  alt SMS sent
+    NS -> DS : save Notification(channel = SMS)
+  else all attempts failed
+    NS -> DS : save Notification(channel = IN_APP)
+    NS -> DS : addLog("SYSTEM", "SMS_FALLBACK", ...)
+  end
+end
+C --> UI : done
+UI -> UI : refresh()
+UI --> A : "Hospital verified / rejected"
+@enduml

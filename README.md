@@ -22,9 +22,15 @@ java -cp out com.bloodbank.Main
 ```
 
 ## Demo Logins
-| Role | Username | Password |
-|---|---|---|
-| Admin | TODO | TODO |
-| Donor | TODO | TODO |
-| Hospital Staff | TODO | TODO |
-| Blood Bank Staff | TODO | TODO |
+| Role | Email | Password | Notes |
+|---|---|---|---|
+| Admin | admin@bloodbank.com | Admin@123 | |
+| Donor | donor@test.com | Donor@123 | |
+| Blood Bank Staff | staff@bloodbank.com | Staff@123 | |
+| Hospital Staff | hospital@test.com | Hospital@123 | Hospital already verified |
+| Hospital Staff | pending@test.com | Pending@123 | Blocked until the admin verifies "Cairo Care Hospital"; invalid phone, so its notification falls back to in-app |
+
+5 wrong passwords lock an account (unlock it from **Admin > Manage Users**). 30 minutes without activity logs you out.
+
+## Diagrams
+`docs/diagrams/*.puml` are PlantUML sources. Render them to PNG with the PlantUML VS Code extension or https://www.plantuml.com/plantuml.

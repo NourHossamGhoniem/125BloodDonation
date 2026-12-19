@@ -1,0 +1,21 @@
+@startuml
+' Owner: Nour - State machine of Hospital (HospitalStatus)
+skinparam defaultFontName DejaVu Sans
+skinparam shadowing false
+skinparam ArrowColor #333333
+skinparam stateBorderColor #1F7A8C
+skinparam stateBackgroundColor #EAF6F8
+
+[*] --> PENDING_VERIFICATION : hospital registers\n(new Hospital(...))
+
+state PENDING_VERIFICATION : staff cannot log in
+state VERIFIED : staff can log in,\nsubmit blood requests
+state REJECTED : rejectionReason saved,\nstaff cannot log in
+
+PENDING_VERIFICATION --> VERIFIED : verify() [admin approves]\n/ audit log, notify staff
+PENDING_VERIFICATION --> REJECTED : reject(reason) [reason not empty]\n/ audit log, notify staff
+REJECTED --> PENDING_VERIFICATION : resubmit() [data corrected]
+
+VERIFIED --> [*] : hospital removed
+REJECTED --> [*] : hospital removed
+@enduml
