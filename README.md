@@ -30,7 +30,7 @@ java -cp out com.bloodbank.Main
 | Hospital Staff | hospital@test.com | Hospital@123 | Hospital already verified |
 | Hospital Staff | pending@test.com | Pending@123 | Blocked until the admin verifies "Cairo Care Hospital"; invalid phone, so its notification falls back to in-app |
 
-5 wrong passwords lock an account (unlock it from **Admin > Manage Users**). 30 minutes without activity logs you out.
+5 wrong passwords lock an account for 15 minutes (the admin can unlock it early from **Admin > Manage Users**). 30 minutes without activity logs you out. **Forgot password?** on the login screen sends a reset code; in the demo the email is printed in the console.
 
 ## Diagrams
-`docs/diagrams/*.puml` are PlantUML sources. Render them to PNG with the PlantUML VS Code extension or https://www.plantuml.com/plantuml.
+`docs/diagrams/` holds each diagram as a PNG together with its PlantUML source (`.puml`).

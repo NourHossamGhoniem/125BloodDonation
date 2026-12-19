@@ -12,15 +12,21 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Base64;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
- * AuthService - login, logout, password hashing and session timeout.
+ * AuthService - login, logout, passwords and session timeout.
  * Owner: Nour
  *
- * Rules (values come from SystemConfig):
- *  - passwords are stored as salted SHA-256 hashes ("salt:hash")
- *  - 5 wrong passwords in a row lock the account (admin must unlock it)
- *  - 30 minutes without activity ends the session
+ * Requirements covered:
+ *  - FR-03  log in / log out with email and password
+ *  - FR-04  reset a forgotten password (code sent by email)
+ *  - FR-05  edit own profile and password
+ *  - NFR-07 passwords stored as salted SHA-256 hashes ("salt:hash"), never plain text
+ *  - NFR-10 5 wrong passwords lock the account for 15 minutes
+ *  - NFR-11 30 minutes without activity ends the session
+ *  - BR-06  staff of a hospital that is not verified cannot log in
  */
 public class AuthService {
 
@@ -30,6 +36,19 @@ public class AuthService {
             super(message);
         }
     }
+
+    /** A password reset code and when it stops working. */
+    private static class ResetCode {
+        String code;
+        LocalDateTime expiresAt;
+
+        ResetCode(String code, LocalDateTime expiresAt) {
+            this.code = code;
+            this.expiresAt = expiresAt;
+        }
+    }
+
+    private static final int RESET_CODE_MINUTES = 15;
 
     private static AuthService instance;
 
@@ -41,6 +60,8 @@ public class AuthService {
     }
 
     private final DataStore store = DataStore.getInstance();
+    private final Map<String, ResetCode> resetCodes = new HashMap<>();
+    private final SecureRandom random = new SecureRandom();
     private User currentUser;
     private LocalDateTime lastActivity;
 
@@ -75,6 +96,14 @@ public class AuthService {
         }
     }
 
+    /** Password rule: at least 8 characters with at least one letter and one digit. */
+    public static void validatePassword(String password) {
+        if (password == null || password.length() < 8
+                || !password.matches(".*[A-Za-z].*") || !password.matches(".*[0-9].*")) {
+            throw new IllegalArgumentException("Password must be at least 8 characters and contain letters and numbers.");
+        }
+    }
+
     // ---------- login / logout ----------
 
     public User login(String email, String password) throws LoginException {
@@ -87,29 +116,39 @@ public class AuthService {
             store.addLog(email.trim(), "LOGIN_FAILED", "Unknown email");
             throw new LoginException("Invalid email or password.");
         }
+
         if (user.isLocked()) {
-            throw new LoginException("Account is locked after too many failed attempts. Contact the administrator.");
+            long minutesLeft = Duration.between(LocalDateTime.now(), user.getLockedUntil()).toMinutes() + 1;
+            throw new LoginException("Account is locked. Try again in " + minutesLeft + " minute(s).");
+        }
+        if (user.getLockedUntil() != null) {
+            // the lock time has passed: start counting again
+            user.setLockedUntil(null);
+            user.setFailedAttempts(0);
         }
         if (!user.isActive()) {
-            throw new LoginException("This account has been deactivated.");
+            throw new LoginException("This account has been deactivated. Contact the administrator.");
         }
 
         int maxAttempts = store.getConfig().getInt("auth.maxFailedAttempts");
+        int lockMinutes = store.getConfig().getInt("auth.lockMinutes");
 
         if (!checkPassword(password, user.getPasswordHash())) {
             user.setFailedAttempts(user.getFailedAttempts() + 1);
             store.addLog(user.getEmail(), "LOGIN_FAILED", "Wrong password (attempt " + user.getFailedAttempts() + ")");
 
             if (user.getFailedAttempts() >= maxAttempts) {
-                user.setLocked(true);
-                store.addLog("SYSTEM", "ACCOUNT_LOCKED", user.getEmail() + " locked after " + maxAttempts + " failed attempts");
-                throw new LoginException("Account locked after " + maxAttempts + " failed attempts. Contact the administrator.");
+                user.setLockedUntil(LocalDateTime.now().plusMinutes(lockMinutes));
+                store.addLog("SYSTEM", "ACCOUNT_LOCKED",
+                        user.getEmail() + " locked for " + lockMinutes + " min after " + maxAttempts + " failed attempts");
+                throw new LoginException("Account locked for " + lockMinutes + " minutes after "
+                        + maxAttempts + " failed attempts.");
             }
             int left = maxAttempts - user.getFailedAttempts();
             throw new LoginException("Invalid email or password. " + left + " attempt(s) left.");
         }
 
-        // Hospital staff can only work once their hospital is verified by the admin
+        // BR-06: hospital staff can only work once their hospital is verified by the admin
         if (user.getRole() == UserRole.HOSPITAL_STAFF) {
             Hospital hospital = store.findHospitalOfStaff(user);
             if (hospital != null && !hospital.isVerified()) {
@@ -132,6 +171,77 @@ public class AuthService {
         }
         currentUser = null;
         lastActivity = null;
+    }
+
+    // ---------- forgotten password (FR-04, UC-02) ----------
+
+    /**
+     * Sends a 6-digit reset code to the user's email.
+     * For unknown emails nothing is sent, but the caller shows the same message
+     * so nobody can find out which emails have accounts.
+     */
+    public void requestPasswordReset(String email) {
+        if (email == null) {
+            return;
+        }
+        User user = store.findUserByEmail(email.trim());
+        if (user == null) {
+            store.addLog(email.trim(), "PASSWORD_RESET_REQUESTED", "Unknown email, nothing sent");
+            return;
+        }
+        String code = String.format("%06d", random.nextInt(1000000));
+        resetCodes.put(user.getEmail().toLowerCase(),
+                new ResetCode(code, LocalDateTime.now().plusMinutes(RESET_CODE_MINUTES)));
+        NotificationService.getInstance().sendEmail(user,
+                "Your password reset code is " + code + ". It expires in " + RESET_CODE_MINUTES + " minutes.");
+        store.addLog(user.getEmail(), "PASSWORD_RESET_REQUESTED", "Reset code sent by email");
+    }
+
+    public void resetPassword(String email, String code, String newPassword) {
+        User user = email == null ? null : store.findUserByEmail(email.trim());
+        ResetCode saved = user == null ? null : resetCodes.get(user.getEmail().toLowerCase());
+        if (saved == null || code == null || !saved.code.equals(code.trim())) {
+            throw new IllegalArgumentException("The reset code is not correct.");
+        }
+        if (LocalDateTime.now().isAfter(saved.expiresAt)) {
+            resetCodes.remove(user.getEmail().toLowerCase());
+            throw new IllegalArgumentException("The reset code has expired. Please request a new one.");
+        }
+        validatePassword(newPassword);
+
+        user.setPasswordHash(hashPassword(newPassword));
+        user.setFailedAttempts(0);
+        user.setLockedUntil(null);
+        resetCodes.remove(user.getEmail().toLowerCase());
+        store.addLog(user.getEmail(), "PASSWORD_RESET", "Password changed with reset code");
+    }
+
+    // ---------- own profile (FR-05, UC-03) ----------
+
+    public void updateProfile(String name, String phone) {
+        if (currentUser == null) {
+            throw new IllegalStateException("Not logged in.");
+        }
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException("Name is required.");
+        }
+        if (phone == null || !phone.trim().matches("\\d{11}")) {
+            throw new IllegalArgumentException("Phone must be 11 digits.");
+        }
+        currentUser.updateProfile(name.trim(), phone.trim());
+        store.addLog(currentUser.getEmail(), "PROFILE_UPDATED", "Name/phone changed");
+    }
+
+    public void changePassword(String oldPassword, String newPassword) {
+        if (currentUser == null) {
+            throw new IllegalStateException("Not logged in.");
+        }
+        if (!checkPassword(oldPassword, currentUser.getPasswordHash())) {
+            throw new IllegalArgumentException("Current password is not correct.");
+        }
+        validatePassword(newPassword);
+        currentUser.setPasswordHash(hashPassword(newPassword));
+        store.addLog(currentUser.getEmail(), "PASSWORD_CHANGED", "User changed own password");
     }
 
     // ---------- session timeout ----------

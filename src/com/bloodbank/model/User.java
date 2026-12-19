@@ -2,6 +2,8 @@ package com.bloodbank.model;
 
 import com.bloodbank.enums.UserRole;
 
+import java.time.LocalDateTime;
+
 /**
  * User - base class for every account in the system.
  * Owner: Nour (abstract)
@@ -21,9 +23,9 @@ public abstract class User {
     protected UserRole role;
     protected boolean isActive = true;
 
-    // used by AuthService for the 5-failed-attempts lockout
+    // used by AuthService: 5 failed attempts lock the account for 15 minutes (NFR-10)
     protected int failedAttempts = 0;
-    protected boolean locked = false;
+    protected LocalDateTime lockedUntil = null;
 
     public User(String name, String email, String phone, String passwordHash, UserRole role) {
         this.userId = nextId++;
@@ -47,12 +49,17 @@ public abstract class User {
     public UserRole getRole() { return role; }
     public boolean isActive() { return isActive; }
     public int getFailedAttempts() { return failedAttempts; }
-    public boolean isLocked() { return locked; }
+    public LocalDateTime getLockedUntil() { return lockedUntil; }
+
+    /** Locked only while the lock time has not passed yet. */
+    public boolean isLocked() {
+        return lockedUntil != null && LocalDateTime.now().isBefore(lockedUntil);
+    }
 
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
     public void setActive(boolean active) { this.isActive = active; }
     public void setFailedAttempts(int failedAttempts) { this.failedAttempts = failedAttempts; }
-    public void setLocked(boolean locked) { this.locked = locked; }
+    public void setLockedUntil(LocalDateTime lockedUntil) { this.lockedUntil = lockedUntil; }
 
     @Override
     public String toString() {

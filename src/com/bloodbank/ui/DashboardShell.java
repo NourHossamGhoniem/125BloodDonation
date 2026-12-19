@@ -47,10 +47,13 @@ public class DashboardShell extends JFrame {
         top.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
         JLabel welcome = new JLabel("Welcome, " + user.getName() + "  (" + user.getRole() + ")");
         welcome.setFont(welcome.getFont().deriveFont(Font.BOLD, 14f));
+        JButton accountButton = new JButton("My Account");
         JButton logoutButton = new JButton("Logout");
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         right.add(notificationsButton);
+        right.add(accountButton);
         right.add(logoutButton);
+        accountButton.addActionListener(e -> showMyAccount());
         top.add(welcome, BorderLayout.WEST);
         top.add(right, BorderLayout.EAST);
 
@@ -155,6 +158,44 @@ public class DashboardShell extends JFrame {
         }
         NotificationService.getInstance().markAllRead(user);
         updateNotificationCount();
+    }
+
+    /** FR-05 / UC-03: every user can edit their name, phone and password. */
+    private void showMyAccount() {
+        JTextField nameField = new JTextField(user.getName(), 20);
+        JTextField phoneField = new JTextField(user.getPhone(), 20);
+        JPasswordField oldField = new JPasswordField(20);
+        JPasswordField newField = new JPasswordField(20);
+
+        JPanel form = new JPanel(new GridLayout(0, 2, 5, 5));
+        form.add(new JLabel("Email:"));
+        form.add(new JLabel(user.getEmail()));
+        form.add(new JLabel("Role:"));
+        form.add(new JLabel(user.getRole().toString()));
+        form.add(new JLabel("Name:"));
+        form.add(nameField);
+        form.add(new JLabel("Phone (11 digits):"));
+        form.add(phoneField);
+        form.add(new JLabel("Current password:"));
+        form.add(oldField);
+        form.add(new JLabel("New password (optional):"));
+        form.add(newField);
+
+        int answer = JOptionPane.showConfirmDialog(this, form, "My Account", JOptionPane.OK_CANCEL_OPTION);
+        if (answer != JOptionPane.OK_OPTION) {
+            return;
+        }
+        try {
+            AuthService auth = AuthService.getInstance();
+            auth.updateProfile(nameField.getText(), phoneField.getText());
+            String newPassword = new String(newField.getPassword());
+            if (!newPassword.isEmpty()) {
+                auth.changePassword(new String(oldField.getPassword()), newPassword);
+            }
+            JOptionPane.showMessageDialog(this, "Your account was updated.");
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     private void logout(boolean expired) {

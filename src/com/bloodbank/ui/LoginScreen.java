@@ -52,17 +52,25 @@ public class LoginScreen extends JFrame {
         c.gridwidth = 2;
         form.add(loginButton, c);
 
-        messageLabel.setForeground(Color.RED);
+        JButton forgotButton = new JButton("Forgot password?");
+        forgotButton.setBorderPainted(false);
+        forgotButton.setContentAreaFilled(false);
+        forgotButton.setForeground(Color.BLUE);
         c.gridy = 4;
+        form.add(forgotButton, c);
+
+        messageLabel.setForeground(Color.RED);
+        c.gridy = 5;
         form.add(messageLabel, c);
 
         JLabel hint = new JLabel("<html><small>Demo logins are listed in README.md<br>"
                 + "(e.g. admin@bloodbank.com / Admin@123)</small></html>");
         hint.setForeground(Color.GRAY);
-        c.gridy = 5;
+        c.gridy = 6;
         form.add(hint, c);
 
         loginButton.addActionListener(e -> doLogin());
+        forgotButton.addActionListener(e -> forgotPassword());
         getRootPane().setDefaultButton(loginButton); // Enter key logs in
 
         add(form);
@@ -82,6 +90,47 @@ public class LoginScreen extends JFrame {
             messageLabel.setText("<html><div style='width:260px'>" + ex.getMessage() + "</div></html>");
             passwordField.setText("");
             pack();
+        }
+    }
+
+    /** FR-04 / UC-02: a reset code is "emailed", then the user sets a new password. */
+    private void forgotPassword() {
+        String email = JOptionPane.showInputDialog(this, "Enter your account email:", emailField.getText());
+        if (email == null || email.trim().isEmpty()) {
+            return;
+        }
+        AuthService auth = AuthService.getInstance();
+        auth.requestPasswordReset(email);
+        JOptionPane.showMessageDialog(this,
+                "If this email has an account, a 6-digit reset code was sent to it.\n"
+                        + "(Demo: the email is printed in the console.)");
+
+        JTextField codeField = new JTextField(10);
+        JPasswordField newField = new JPasswordField(15);
+        JPasswordField confirmField = new JPasswordField(15);
+        JPanel form = new JPanel(new GridLayout(0, 2, 5, 5));
+        form.add(new JLabel("Reset code:"));
+        form.add(codeField);
+        form.add(new JLabel("New password:"));
+        form.add(newField);
+        form.add(new JLabel("Confirm password:"));
+        form.add(confirmField);
+
+        int answer = JOptionPane.showConfirmDialog(this, form, "Reset Password", JOptionPane.OK_CANCEL_OPTION);
+        if (answer != JOptionPane.OK_OPTION) {
+            return;
+        }
+        String newPassword = new String(newField.getPassword());
+        if (!newPassword.equals(new String(confirmField.getPassword()))) {
+            JOptionPane.showMessageDialog(this, "The two passwords do not match.", "Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        try {
+            auth.resetPassword(email, codeField.getText(), newPassword);
+            JOptionPane.showMessageDialog(this, "Password changed. You can log in now.");
+            emailField.setText(email.trim());
+        } catch (RuntimeException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 }

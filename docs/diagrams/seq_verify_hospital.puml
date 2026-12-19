@@ -50,6 +50,7 @@ loop for each staff in h.getStaff()
     NS -> DS : save Notification(channel = IN_APP)
     NS -> DS : addLog("SYSTEM", "SMS_FALLBACK", ...)
   end
+  NS --> S : message (SMS or in-app)
 end
 C --> UI : done
 UI -> UI : refresh()

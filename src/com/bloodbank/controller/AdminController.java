@@ -20,16 +20,27 @@ import java.util.Map;
  * Owner: Nour
  *
  * Implements the Administrator operations from the class diagram:
- * verifyHospital, manageUser, configureRule, generateReport.
+ *   verifyHospital()  -> FR-41, UC-32
+ *   manageUsers()     -> FR-42, UC-33
+ *   (blood banks)     -> FR-43, UC-34
+ *   configureRules()  -> FR-44, UC-35
+ *   generateReport()  -> FR-45, UC-31
+ *   (audit log)       -> FR-46, UC-36
  * Every change is written to the audit log.
  */
 public class AdminController {
 
-    public static final String REPORT_USERS = "User Summary";
+    public static final String REPORT_OVERVIEW = "System Overview";
+    public static final String REPORT_USERS = "User Accounts";
     public static final String REPORT_HOSPITALS = "Hospital Verification";
     public static final String REPORT_AUDIT = "Audit Activity";
     public static final String REPORT_NOTIFICATIONS = "Notification Delivery";
-    public static final String[] REPORT_TYPES = {REPORT_USERS, REPORT_HOSPITALS, REPORT_AUDIT, REPORT_NOTIFICATIONS};
+    public static final String[] REPORT_TYPES = {
+            REPORT_OVERVIEW, REPORT_USERS, REPORT_HOSPITALS, REPORT_AUDIT, REPORT_NOTIFICATIONS
+    };
+
+    /** Roles the admin can create directly. Donors and hospital staff register themselves. */
+    public static final UserRole[] CREATABLE_ROLES = {UserRole.BLOOD_BANK_STAFF, UserRole.ADMIN};
 
     private final DataStore store = DataStore.getInstance();
     private final NotificationService notifier = NotificationService.getInstance();
@@ -40,7 +51,7 @@ public class AdminController {
         return u == null ? "SYSTEM" : u.getEmail();
     }
 
-    // ================= Hospitals =================
+    // ================= Hospitals (FR-41) =================
 
     /** filter = null means all hospitals. */
     public List<Hospital> getHospitals(HospitalStatus filter) {
@@ -72,7 +83,7 @@ public class AdminController {
         }
     }
 
-    // ================= Users =================
+    // ================= Users (FR-42) =================
 
     public List<User> searchUsers(String text) {
         List<User> result = new ArrayList<>();
@@ -85,6 +96,44 @@ public class AdminController {
         return result;
     }
 
+    /** Creates a blood bank staff or administrator account. bank is needed for staff only. */
+    public User createAccount(String name, String email, String phone, String password, UserRole role, BloodBank bank) {
+        validateNameAndPhone(name, phone);
+        if (email == null || !email.trim().matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
+            throw new IllegalArgumentException("Please enter a valid email.");
+        }
+        if (store.findUserByEmail(email.trim()) != null) {
+            throw new IllegalArgumentException("An account with this email already exists.");
+        }
+        AuthService.validatePassword(password);
+
+        String hash = AuthService.hashPassword(password);
+        User user;
+        if (role == UserRole.BLOOD_BANK_STAFF) {
+            if (bank == null) {
+                throw new IllegalArgumentException("Please choose the blood bank this staff member works at.");
+            }
+            BloodBankStaff staff = new BloodBankStaff(name.trim(), email.trim(), phone.trim(), hash);
+            staff.setBloodBank(bank);
+            user = staff;
+        } else if (role == UserRole.ADMIN) {
+            user = new Administrator(name.trim(), email.trim(), phone.trim(), hash);
+        } else {
+            throw new IllegalArgumentException("Donors and hospital staff register themselves.");
+        }
+
+        store.getUsers().add(user);
+        store.addLog(actor(), "ACCOUNT_CREATED", user.getEmail() + " as " + role);
+        notifier.notifyUser(user, "An account was created for you. Log in with your email.");
+        return user;
+    }
+
+    public void editAccount(User user, String name, String phone) {
+        validateNameAndPhone(name, phone);
+        user.updateProfile(name.trim(), phone.trim());
+        store.addLog(actor(), "ACCOUNT_EDITED", user.getEmail());
+    }
+
     public void setUserActive(User user, boolean active) {
         if (!active && user == auth.getCurrentUser()) {
             throw new IllegalArgumentException("You cannot deactivate your own account.");
@@ -93,17 +142,27 @@ public class AdminController {
         store.addLog(actor(), active ? "USER_ACTIVATED" : "USER_DEACTIVATED", user.getEmail());
     }
 
+    /** Ends a 15-minute lock early. */
     public void unlockUser(User user) {
         if (!user.isLocked()) {
             throw new IllegalArgumentException("This account is not locked.");
         }
-        user.setLocked(false);
+        user.setLockedUntil(null);
         user.setFailedAttempts(0);
         store.addLog(actor(), "USER_UNLOCKED", user.getEmail());
         notifier.notifyUser(user, "Your account has been unlocked by the administrator.");
     }
 
-    // ================= Blood banks =================
+    private void validateNameAndPhone(String name, String phone) {
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException("Name is required.");
+        }
+        if (phone == null || !phone.trim().matches("\\d{11}")) {
+            throw new IllegalArgumentException("Phone must be 11 digits.");
+        }
+    }
+
+    // ================= Blood banks (FR-43) =================
 
     public List<BloodBank> getBloodBanks() {
         return store.getBloodBanks();
@@ -127,6 +186,11 @@ public class AdminController {
     }
 
     public void removeBloodBank(BloodBank bank) {
+        for (User u : store.getUsers()) {
+            if (u instanceof BloodBankStaff && ((BloodBankStaff) u).getBloodBank() == bank) {
+                throw new IllegalArgumentException("Cannot delete: staff accounts still work at " + bank.getName() + ".");
+            }
+        }
         store.getBloodBanks().remove(bank);
         store.addLog(actor(), "BLOOD_BANK_REMOVED", bank.getName());
     }
@@ -143,7 +207,7 @@ public class AdminController {
         }
     }
 
-    // ================= System config =================
+    // ================= System config (FR-44) =================
 
     public SystemConfig getConfig() {
         return store.getConfig();
@@ -155,7 +219,7 @@ public class AdminController {
         store.addLog(actor(), "CONFIG_CHANGED", key + ": " + old + " -> " + value.trim());
     }
 
-    // ================= Audit log =================
+    // ================= Audit log (FR-46) =================
 
     /** Newest first, filtered by actor / action / details text. */
     public List<AuditLog> searchAuditLogs(String text) {
@@ -172,21 +236,29 @@ public class AdminController {
         return result;
     }
 
-    // ================= Reports =================
+    // ================= Reports (FR-45) =================
+    // Kareem / Sara: add stock, expired units and request fulfilment reports
+    // here once BloodUnit and BloodRequest have their getters.
 
     public Report generateReport(String type, LocalDate from, LocalDate to) {
         if (from.isAfter(to)) {
             throw new IllegalArgumentException("'From' date must be before 'To' date.");
         }
-        Report report = new Report(type, from, to, actor());
-
-        if (type.equals(REPORT_USERS)) {
+        Report report;
+        if (type.equals(REPORT_OVERVIEW)) {
+            report = new Report(type, from, to, actor(), "Item", "Count");
+            buildOverviewReport(report);
+        } else if (type.equals(REPORT_USERS)) {
+            report = new Report(type, from, to, actor(), "Role", "Total", "Active", "Locked");
             buildUserReport(report);
         } else if (type.equals(REPORT_HOSPITALS)) {
+            report = new Report(type, from, to, actor(), "Hospital", "License", "Status", "Registered");
             buildHospitalReport(report, from, to);
         } else if (type.equals(REPORT_AUDIT)) {
+            report = new Report(type, from, to, actor(), "Action", "Count");
             buildAuditReport(report, from, to);
         } else if (type.equals(REPORT_NOTIFICATIONS)) {
+            report = new Report(type, from, to, actor(), "Channel", "Messages", "SMS attempts");
             buildNotificationReport(report, from, to);
         } else {
             throw new IllegalArgumentException("Unknown report type: " + type);
@@ -201,8 +273,20 @@ public class AdminController {
         return !d.isBefore(from) && !d.isAfter(to);
     }
 
+    /** Current totals of everything in the system (date range not used). */
+    private void buildOverviewReport(Report report) {
+        report.addRow("Users", store.getUsers().size());
+        report.addRow("Hospitals", store.getHospitals().size());
+        report.addRow("Hospitals waiting for verification", getHospitals(HospitalStatus.PENDING_VERIFICATION).size());
+        report.addRow("Blood banks", store.getBloodBanks().size());
+        report.addRow("Appointments", store.getAppointments().size());
+        report.addRow("Donations", store.getDonations().size());
+        report.addRow("Blood units", store.getBloodUnits().size());
+        report.addRow("Blood requests", store.getBloodRequests().size());
+        report.addRow("Emergency alerts", store.getEmergencyAlerts().size());
+    }
+
     private void buildUserReport(Report report) {
-        report.addLine("Current accounts (date range not used):");
         for (UserRole role : UserRole.values()) {
             int total = 0, active = 0, locked = 0;
             for (User u : store.getUsers()) {
@@ -212,76 +296,41 @@ public class AdminController {
                     if (u.isLocked()) locked++;
                 }
             }
-            report.addLine(String.format("  %-18s total: %3d   active: %3d   locked: %3d", role, total, active, locked));
+            report.addRow(role, total, active, locked);
         }
-        report.addLine("");
-        report.addLine("Total users: " + store.getUsers().size());
     }
 
     private void buildHospitalReport(Report report, LocalDate from, LocalDate to) {
-        Map<HospitalStatus, Integer> counts = new LinkedHashMap<>();
-        for (HospitalStatus s : HospitalStatus.values()) {
-            counts.put(s, 0);
-        }
-        List<String> pending = new ArrayList<>();
         for (Hospital h : store.getHospitals()) {
             if (inRange(h.getRegisteredAt(), from, to)) {
-                counts.put(h.getStatus(), counts.get(h.getStatus()) + 1);
-                if (h.getStatus() == HospitalStatus.PENDING_VERIFICATION) {
-                    pending.add("  - " + h.getName() + " (" + h.getLicenseNumber() + ")");
-                }
+                report.addRow(h.getName(), h.getLicenseNumber(), h.getStatus(), h.getRegisteredAt().toLocalDate());
             }
-        }
-        report.addLine("Hospitals registered in this period, by status:");
-        for (Map.Entry<HospitalStatus, Integer> e : counts.entrySet()) {
-            report.addLine(String.format("  %-22s %3d", e.getKey(), e.getValue()));
-        }
-        report.addLine("");
-        report.addLine("Still waiting for verification:");
-        if (pending.isEmpty()) {
-            report.addLine("  (none)");
-        }
-        for (String line : pending) {
-            report.addLine(line);
         }
     }
 
     private void buildAuditReport(Report report, LocalDate from, LocalDate to) {
         Map<String, Integer> counts = new LinkedHashMap<>();
-        int total = 0;
         for (AuditLog log : store.getAuditLogs()) {
             if (inRange(log.getTimestamp(), from, to)) {
                 Integer c = counts.get(log.getAction());
                 counts.put(log.getAction(), c == null ? 1 : c + 1);
-                total++;
             }
         }
-        report.addLine("Actions in this period:");
         for (Map.Entry<String, Integer> e : counts.entrySet()) {
-            report.addLine(String.format("  %-22s %3d", e.getKey(), e.getValue()));
+            report.addRow(e.getKey(), e.getValue());
         }
-        report.addLine("");
-        report.addLine("Total actions: " + total);
     }
 
     private void buildNotificationReport(Report report, LocalDate from, LocalDate to) {
-        int total = 0, bySms = 0, inApp = 0, attempts = 0;
-        for (Notification n : store.getNotifications()) {
-            if (inRange(n.getSentAt(), from, to)) {
-                total++;
-                attempts += n.getSmsAttempts();
-                if (n.getChannel() == NotificationChannel.SMS) {
-                    bySms++;
-                } else {
-                    inApp++;
+        for (NotificationChannel channel : NotificationChannel.values()) {
+            int count = 0, attempts = 0;
+            for (Notification n : store.getNotifications()) {
+                if (n.getChannel() == channel && inRange(n.getSentAt(), from, to)) {
+                    count++;
+                    attempts += n.getSmsAttempts();
                 }
             }
-        }
-        report.addLine("Notifications sent:          " + total);
-        report.addLine("Delivered by SMS:            " + bySms);
-        report.addLine("Fell back to in-app:         " + inApp);
-        if (total > 0) {
-            report.addLine(String.format("Average SMS attempts:        %.2f", (double) attempts / total));
+            report.addRow(channel, count, attempts);
         }
     }
 }

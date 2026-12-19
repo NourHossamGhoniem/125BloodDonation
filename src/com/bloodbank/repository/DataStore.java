@@ -104,8 +104,12 @@ public class DataStore {
         hospitals.add(h3);
 
         // Blood banks
-        bloodBanks.add(new BloodBank("Central Blood Bank", "Downtown, Cairo", "0223456789", "Sun-Thu 8:00-20:00"));
-        bloodBanks.add(new BloodBank("Giza Blood Bank", "Dokki, Giza", "0233445566", "Daily 9:00-17:00"));
+        BloodBank central = new BloodBank("Central Blood Bank", "Downtown, Cairo", "0223456789", "Sun-Thu 8:00-20:00");
+        BloodBank giza = new BloodBank("Giza Blood Bank", "Dokki, Giza", "0233445566", "Daily 9:00-17:00");
+        bloodBanks.add(central);
+        bloodBanks.add(giza);
+        bankStaff.setBloodBank(central);
+        bankStaff.setPosition("Lab Technician");
 
         addLog("SYSTEM", "SEED_DATA", "Demo data loaded");
     }

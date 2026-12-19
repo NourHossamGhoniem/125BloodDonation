@@ -14,8 +14,9 @@ import java.util.Random;
  * NotificationService - sends messages to users.
  * Owner: Nour
  *
- * Rule: try SMS up to 3 times; if every attempt fails, save the message
- * as an IN_APP notification so the user sees it after logging in.
+ * Rule (NFR-06): try SMS up to 3 times. Every message is also kept in the app
+ * (Notifications button), so if all SMS attempts fail the user still gets it.
+ * channel = SMS when the SMS went through, IN_APP when only the in-app copy exists.
  *
  * SMS is simulated (printed to the console). It fails if the phone number
  * is not 11 digits, or randomly using "sms.failRate" from SystemConfig.
@@ -62,6 +63,17 @@ public class NotificationService {
         }
 
         Notification notification = new Notification(user, message, channel, attempts);
+        store.getNotifications().add(notification);
+        return notification;
+    }
+
+    /**
+     * Sends an email (simulated: printed to the console) and keeps a copy
+     * in the user's notifications. Used for the password reset code (FR-04).
+     */
+    public Notification sendEmail(User user, String message) {
+        System.out.println("[EMAIL] to " + user.getEmail() + ": " + message);
+        Notification notification = new Notification(user, message, NotificationChannel.EMAIL, 0);
         store.getNotifications().add(notification);
         return notification;
     }

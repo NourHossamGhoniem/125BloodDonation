@@ -12,7 +12,8 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 
 /**
- * ReportsPanel - admin picks a report type and a date range, then views / exports it.
+ * ReportsPanel - admin picks a report type and a date range, then views it
+ * and exports it as CSV (FR-45, UC-31).
  * Owner: Nour
  */
 public class ReportsPanel extends JPanel {
@@ -34,7 +35,7 @@ public class ReportsPanel extends JPanel {
         toField.setText(today.toString());
 
         JButton generateButton = new JButton("Generate");
-        JButton exportButton = new JButton("Export to .txt");
+        JButton exportButton = new JButton("Export to CSV");
 
         JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT));
         controls.add(new JLabel("Report:"));
@@ -87,12 +88,12 @@ public class ReportsPanel extends JPanel {
             return;
         }
         JFileChooser chooser = new JFileChooser();
-        chooser.setSelectedFile(new File(lastReport.getType().replace(" ", "_") + "_" + lastReport.getTo() + ".txt"));
+        chooser.setSelectedFile(new File(lastReport.getType().replace(" ", "_") + "_" + lastReport.getTo() + ".csv"));
         if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
             return;
         }
         try (FileWriter writer = new FileWriter(chooser.getSelectedFile())) {
-            writer.write(lastReport.toText());
+            writer.write(lastReport.toCsv());
             JOptionPane.showMessageDialog(this, "Report saved to " + chooser.getSelectedFile().getAbsolutePath());
         } catch (IOException ex) {
             JOptionPane.showMessageDialog(this, "Could not save file: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);

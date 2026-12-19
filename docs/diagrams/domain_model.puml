@@ -1,0 +1,163 @@
+@startuml
+' Domain model - Blood Bank and Emergency Request System (Phase 1, Figure 4)
+' Owner: Nour
+skinparam defaultFontName DejaVu Sans
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam ArrowColor #333333
+skinparam classBorderColor #1F7A8C
+skinparam classBackgroundColor #F7FCFD
+skinparam classHeaderBackgroundColor #D6EEF2
+skinparam nodesep 45
+skinparam ranksep 55
+hide circle
+hide methods
+hide empty members
+
+title Domain Model
+
+' ---------- Users ----------
+class User {
+  userId
+  name
+  email
+  phone
+  password
+}
+class Donor {
+  bloodGroup
+  dateOfBirth
+  gender
+  weight
+  city
+  lastDonationDate
+  isAvailable
+}
+class HospitalStaff {
+  jobTitle
+}
+class BloodBankStaff {
+  position
+}
+class Administrator
+class Notification {
+  message
+  channel
+  sentAt
+  isRead
+}
+
+' ---------- Requests ----------
+class Hospital {
+  hospitalId
+  name
+  address
+  licenseNo
+  isVerified
+}
+class BloodRequest {
+  requestId
+  requestDate
+  patientRef
+  urgency
+  requiredBy
+  status
+}
+class RequestItem {
+  bloodGroup
+  component
+  quantity
+}
+class Delivery {
+  deliveryId
+  dispatchTime
+  deliveryTime
+  status
+}
+class EmergencyAlert {
+  alertId
+  bloodGroup
+  sentAt
+  radiusKm
+  isOpen
+}
+class AlertResponse {
+  responseTime
+  accepted
+}
+
+' ---------- Blood bank ----------
+class BloodBank {
+  bankId
+  name
+  address
+  phone
+  workingHours
+}
+class BloodUnit {
+  unitCode
+  bloodGroup
+  component
+  collectionDate
+  expiryDate
+  status
+}
+class DonationDrive {
+  driveId
+  location
+  date
+  capacity
+}
+
+' ---------- Donor side ----------
+class Appointment {
+  appointmentId
+  dateTime
+  status
+}
+class Donation {
+  donationId
+  donationDate
+  volumeMl
+}
+class HealthScreening {
+  weight
+  hemoglobin
+  bloodPressure
+  temperature
+  passed
+}
+class TestResult {
+  testDate
+  result
+  isSafe
+}
+
+' ---------- Generalization ----------
+User <|-- Donor
+User <|-- HospitalStaff
+User <|-- BloodBankStaff
+User <|-- Administrator
+
+' ---------- Associations (section 4.2) ----------
+User "1" -- "0..*" Notification : receives >
+Hospital "1" -- "1..*" HospitalStaff : employs >
+BloodBank "1" -- "1..*" BloodBankStaff : employs >
+HospitalStaff "1" -- "0..*" BloodRequest : submits >
+BloodRequest "1" -- "1..*" RequestItem : contains >
+BloodRequest "0..*" -- "1" BloodBank : sent to >
+BloodRequest "0..1" -- "0..*" BloodUnit : allocated >
+BloodRequest "1" -- "0..1" Delivery : fulfilled by >
+BloodRequest "1" -- "0..*" EmergencyAlert : triggers >
+EmergencyAlert "1" -- "0..*" AlertResponse : receives >
+Donor "1" -- "0..*" AlertResponse : gives >
+BloodBank "1" -- "0..*" BloodUnit : stores >
+BloodBank "1" -- "0..*" DonationDrive : organizes >
+Donor "1" -- "0..*" Appointment : books >
+Appointment "0..*" -- "1" BloodBank : at >
+Donor "1" -- "0..*" Donation : gives >
+Donation "1" -- "1" HealthScreening : preceded by >
+Donation "1" -- "0..1" TestResult : tested by >
+Donation "1" -- "1..*" BloodUnit : produces >
+@enduml
