@@ -9,11 +9,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * A request for blood for one patient. (Sara)
- * Lifecycle: PENDING -> APPROVED | PARTIALLY_FULFILLED | REJECTED | CANCELLED,
- *            APPROVED/PARTIALLY_FULFILLED -> DISPATCHED (or CANCELLED), DISPATCHED -> DELIVERED.
- */
+
 public class BloodRequest {
     private final int requestId;
     private final LocalDateTime requestDate;
@@ -42,7 +38,6 @@ public class BloodRequest {
         this.status = RequestStatus.PENDING;
     }
 
-    // ---------- items ----------
     public void addItem(RequestItem item) {
         requireStatus("add items", RequestStatus.PENDING);
         items.add(item);
@@ -58,8 +53,7 @@ public class BloodRequest {
 
     public boolean isFulfilled() { return totalAllocated() >= totalRequested(); }
 
-    // ---------- allocation (BR-03, NFR-16) ----------
-    /** Reserves the units for this request. All-or-nothing. */
+   
     public void allocate(List<BloodUnit> units) {
         requireStatus("allocate units", RequestStatus.PENDING);
         for (BloodUnit u : units) {
@@ -72,7 +66,6 @@ public class BloodRequest {
         }
     }
 
-    // ---------- status changes ----------
     public void approve() {
         requireStatus("approve", RequestStatus.PENDING);
         if (!isFulfilled()) throw new IllegalStateException("Not enough units allocated - use partial approval.");
@@ -92,7 +85,6 @@ public class BloodRequest {
         status = RequestStatus.REJECTED;
     }
 
-    /** Only allowed before dispatch. Reserved units go back to stock. */
     public void cancel() {
         if (status == RequestStatus.DISPATCHED || status == RequestStatus.DELIVERED
                 || status == RequestStatus.REJECTED || status == RequestStatus.CANCELLED)
@@ -116,16 +108,13 @@ public class BloodRequest {
         status = RequestStatus.DELIVERED;
     }
 
-    // ---------- helpers ----------
     private void requireStatus(String action, RequestStatus... allowed) {
         for (RequestStatus s : allowed) if (status == s) return;
         throw new IllegalStateException("Cannot " + action + " a request that is " + status + ".");
     }
 
-    /** The ONLY place that changes a unit's status (adjust here if Kareem's method name differs). */
     private static void setUnitStatus(BloodUnit unit, UnitStatus s) { unit.setStatus(s); }
 
-    // ---------- getters ----------
     public int getRequestId() { return requestId; }
     public LocalDateTime getRequestDate() { return requestDate; }
     public String getPatientRef() { return patientRef; }

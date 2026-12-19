@@ -14,7 +14,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/** Business logic for hospital requests and blood-bank processing (UC-12..18, UC-26..28, UC-30). (Sara) */
 public class RequestController {
     private final BloodRequestRepository repo;
     private final Notifier notifier;
@@ -24,7 +23,6 @@ public class RequestController {
         this.notifier = notifier;
     }
 
-    /** One row of the stock-search result table. */
     public static class StockRow {
         public final String bankName;
         public final BloodGroup group;
@@ -38,9 +36,7 @@ public class RequestController {
         }
     }
 
-    // ================= Hospital side =================
 
-    /** FR-28: search available stock. Pass null group/component for "any", blank city for "any city". */
     public List<StockRow> searchStock(List<BloodBank> banks, BloodGroup group, ComponentType component, String city) {
         List<StockRow> rows = new ArrayList<>();
         for (BloodBank bank : banks) {
@@ -65,7 +61,6 @@ public class RequestController {
         return rows;
     }
 
-    /** FR-29 / UC-14 / UC-15. Throws IllegalArgumentException or IllegalStateException with a user-friendly message. */
     public BloodRequest submitRequest(HospitalStaff staff, BloodBank bank, String patientRef,
                                       UrgencyLevel urgency, LocalDateTime requiredBy,
                                       List<RequestItem> items, String emergencyReason) {
@@ -94,13 +89,11 @@ public class RequestController {
         return req;
     }
 
-    /** FR-30: cancel before dispatch. */
     public void cancelRequest(BloodRequest req) {
         req.cancel();
         notifier.send("BANK_STAFF:" + req.getBloodBank().getBankId(), statusText(req));
     }
 
-    /** FR-38: hospital confirms the units arrived. */
     public void confirmReceipt(BloodRequest req) {
         req.getRequestedBy().confirmReceipt(req);
         notifier.send("BANK_STAFF:" + req.getBloodBank().getBankId(), statusText(req));
@@ -112,9 +105,7 @@ public class RequestController {
         return list;
     }
 
-    // ================= Blood bank side =================
 
-    /** FR-31 / BR-05: open requests, EMERGENCY first, then URGENT, then ROUTINE (earliest deadline first). */
     public List<BloodRequest> getQueue(BloodBank bank) {
         List<BloodRequest> queue = new ArrayList<>();
         for (BloodRequest r : repo.findByBank(bank)) {
@@ -127,7 +118,6 @@ public class RequestController {
         return queue;
     }
 
-    /** FR-32 / BR-03 / BR-04: compatible AVAILABLE units, first-expire-first-out. */
     public List<BloodUnit> getCompatibleUnits(BloodRequest req, List<BloodUnit> stock) {
         List<BloodUnit> out = new ArrayList<>();
         for (BloodUnit u : stock) {
@@ -143,7 +133,6 @@ public class RequestController {
         return out;
     }
 
-    /** FR-33 / FR-34: reserve the chosen units, then approve (all covered) or partially approve. */
     public void approveRequest(BloodRequest req, List<BloodUnit> chosenUnits) {
         if (chosenUnits == null || chosenUnits.isEmpty())
             throw new IllegalArgumentException("Select at least one unit.");
@@ -152,21 +141,18 @@ public class RequestController {
         notifyHospital(req);
     }
 
-    /** FR-33: reject with a reason. */
     public void rejectRequest(BloodRequest req, String reason) {
         req.reject(reason);
         notifier.send("HOSPITAL:" + req.getHospital().getHospitalId(),
                 statusText(req) + " Reason: " + req.getRejectReason());
     }
 
-    /** FR-37: dispatch the reserved units. */
     public Delivery dispatch(BloodRequest req) {
         Delivery d = req.dispatchUnits();
         notifyHospital(req);
         return d;
     }
 
-    // ================= helpers =================
     private void notifyHospital(BloodRequest req) {
         notifier.send("HOSPITAL:" + req.getHospital().getHospitalId(), statusText(req));
     }

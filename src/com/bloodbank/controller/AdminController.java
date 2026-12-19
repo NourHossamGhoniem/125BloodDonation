@@ -15,19 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * AdminController - business logic for the administrator screens.
- * Owner: Nour
- *
- * Implements the Administrator operations from the class diagram:
- *   verifyHospital()  -> FR-41, UC-32
- *   manageUsers()     -> FR-42, UC-33
- *   (blood banks)     -> FR-43, UC-34
- *   configureRules()  -> FR-44, UC-35
- *   generateReport()  -> FR-45, UC-31
- *   (audit log)       -> FR-46, UC-36
- * Every change is written to the audit log.
- */
+
 public class AdminController {
 
     public static final String REPORT_OVERVIEW = "System Overview";
@@ -39,7 +27,6 @@ public class AdminController {
             REPORT_OVERVIEW, REPORT_USERS, REPORT_HOSPITALS, REPORT_AUDIT, REPORT_NOTIFICATIONS
     };
 
-    /** Roles the admin can create directly. Donors and hospital staff register themselves. */
     public static final UserRole[] CREATABLE_ROLES = {UserRole.BLOOD_BANK_STAFF, UserRole.ADMIN};
 
     private final DataStore store = DataStore.getInstance();
@@ -51,9 +38,7 @@ public class AdminController {
         return u == null ? "SYSTEM" : u.getEmail();
     }
 
-    // ================= Hospitals (FR-41) =================
 
-    /** filter = null means all hospitals. */
     public List<Hospital> getHospitals(HospitalStatus filter) {
         List<Hospital> result = new ArrayList<>();
         for (Hospital h : store.getHospitals()) {
@@ -83,7 +68,6 @@ public class AdminController {
         }
     }
 
-    // ================= Users (FR-42) =================
 
     public List<User> searchUsers(String text) {
         List<User> result = new ArrayList<>();
@@ -96,7 +80,6 @@ public class AdminController {
         return result;
     }
 
-    /** Creates a blood bank staff or administrator account. bank is needed for staff only. */
     public User createAccount(String name, String email, String phone, String password, UserRole role, BloodBank bank) {
         validateNameAndPhone(name, phone);
         if (email == null || !email.trim().matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
@@ -142,7 +125,6 @@ public class AdminController {
         store.addLog(actor(), active ? "USER_ACTIVATED" : "USER_DEACTIVATED", user.getEmail());
     }
 
-    /** Ends a 15-minute lock early. */
     public void unlockUser(User user) {
         if (!user.isLocked()) {
             throw new IllegalArgumentException("This account is not locked.");
@@ -162,7 +144,6 @@ public class AdminController {
         }
     }
 
-    // ================= Blood banks (FR-43) =================
 
     public List<BloodBank> getBloodBanks() {
         return store.getBloodBanks();
@@ -207,7 +188,6 @@ public class AdminController {
         }
     }
 
-    // ================= System config (FR-44) =================
 
     public SystemConfig getConfig() {
         return store.getConfig();
@@ -219,9 +199,7 @@ public class AdminController {
         store.addLog(actor(), "CONFIG_CHANGED", key + ": " + old + " -> " + value.trim());
     }
 
-    // ================= Audit log (FR-46) =================
 
-    /** Newest first, filtered by actor / action / details text. */
     public List<AuditLog> searchAuditLogs(String text) {
         List<AuditLog> result = new ArrayList<>();
         String t = text == null ? "" : text.trim().toLowerCase();
@@ -236,9 +214,7 @@ public class AdminController {
         return result;
     }
 
-    // ================= Reports (FR-45) =================
-    // Kareem / Sara: add stock, expired units and request fulfilment reports
-    // here once BloodUnit and BloodRequest have their getters.
+
 
     public Report generateReport(String type, LocalDate from, LocalDate to) {
         if (from.isAfter(to)) {
@@ -273,7 +249,6 @@ public class AdminController {
         return !d.isBefore(from) && !d.isAfter(to);
     }
 
-    /** Current totals of everything in the system (date range not used). */
     private void buildOverviewReport(Report report) {
         report.addRow("Users", store.getUsers().size());
         report.addRow("Hospitals", store.getHospitals().size());

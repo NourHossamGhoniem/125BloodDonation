@@ -10,10 +10,7 @@ import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.time.format.DateTimeFormatter;
 
-/**
- * AuditLogPanel - read-only view of every important action in the system.
- * Owner: Nour
- */
+
 public class AuditLogPanel extends JPanel {
 
     private final AdminController controller = new AdminController();

@@ -2,7 +2,6 @@ package com.bloodbank.model;
 
 import java.time.LocalDateTime;
 
-/** A donor's answer (accept / decline) to an emergency alert. (Sara) */
 public class AlertResponse {
     private final Donor donor;
     private final LocalDateTime responseTime;

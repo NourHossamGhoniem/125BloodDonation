@@ -2,18 +2,15 @@ package com.bloodbank.model;
 
 import java.time.LocalDateTime;
 
-/**
- * AuditLog - one entry in the audit trail (who did what and when).
- * Owner: Nour
- */
+
 public class AuditLog {
 
     private static int nextId = 1;
 
     private int logId;
     private LocalDateTime timestamp;
-    private String actor;     // email of the user, or "SYSTEM"
-    private String action;    // e.g. LOGIN, HOSPITAL_VERIFIED, CONFIG_CHANGED
+    private String actor;     
+    private String action;   
     private String details;
 
     public AuditLog(String actor, String action, String details) {

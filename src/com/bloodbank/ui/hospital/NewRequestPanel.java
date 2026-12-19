@@ -18,7 +18,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-/** UC-14 / UC-15: submit a routine, urgent or emergency request - all on ONE screen (NFR-12). */
 public class NewRequestPanel extends JPanel {
     private final RequestController controller;
     private final HospitalStaff staff;

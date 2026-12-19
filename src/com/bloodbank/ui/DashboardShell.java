@@ -17,14 +17,7 @@ import java.awt.event.AWTEventListener;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-/**
- * DashboardShell - main window after login.
- * Owner: Nour (role-based menu)
- *
- * - Left menu shows only the screens allowed for the user's role.
- * - Top bar shows the user, a notifications button and logout.
- * - Logs the user out automatically after 30 minutes without activity.
- */
+
 public class DashboardShell extends JFrame {
 
     private final User user;
@@ -42,7 +35,6 @@ public class DashboardShell extends JFrame {
         setSize(1050, 650);
         setLocationRelativeTo(null);
 
-        // ----- top bar -----
         JPanel top = new JPanel(new BorderLayout());
         top.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
         JLabel welcome = new JLabel("Welcome, " + user.getName() + "  (" + user.getRole() + ")");
@@ -57,7 +49,6 @@ public class DashboardShell extends JFrame {
         top.add(welcome, BorderLayout.WEST);
         top.add(right, BorderLayout.EAST);
 
-        // ----- left menu (role based) -----
         JPanel menuWrapper = new JPanel(new BorderLayout());
         menuWrapper.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         menuWrapper.add(menu, BorderLayout.NORTH);
@@ -71,12 +62,9 @@ public class DashboardShell extends JFrame {
         logoutButton.addActionListener(e -> logout(false));
         updateNotificationCount();
 
-        // ----- session timeout -----
-        // every mouse click / key press counts as activity
         activityListener = event -> AuthService.getInstance().touch();
         Toolkit.getDefaultToolkit().addAWTEventListener(activityListener,
                 AWTEvent.MOUSE_EVENT_MASK | AWTEvent.KEY_EVENT_MASK);
-        // check every 30 seconds
         sessionTimer = new Timer(30 * 1000, e -> {
             if (AuthService.getInstance().isSessionExpired()) {
                 logout(true);
@@ -160,7 +148,6 @@ public class DashboardShell extends JFrame {
         updateNotificationCount();
     }
 
-    /** FR-05 / UC-03: every user can edit their name, phone and password. */
     private void showMyAccount() {
         JTextField nameField = new JTextField(user.getName(), 20);
         JTextField phoneField = new JTextField(user.getPhone(), 20);

@@ -3,7 +3,6 @@ package com.bloodbank.model;
 import com.bloodbank.enums.BloodGroup;
 import com.bloodbank.enums.ComponentType;
 
-/** One line of a blood request: group + component + quantity. (Sara) */
 public class RequestItem {
     private final BloodGroup bloodGroup;
     private final ComponentType component;

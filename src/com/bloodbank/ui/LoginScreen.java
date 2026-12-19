@@ -6,10 +6,7 @@ import com.bloodbank.service.AuthService;
 import javax.swing.*;
 import java.awt.*;
 
-/**
- * LoginScreen - first window of the app.
- * Owner: Nour
- */
+
 public class LoginScreen extends JFrame {
 
     private final JTextField emailField = new JTextField(22);
@@ -93,7 +90,6 @@ public class LoginScreen extends JFrame {
         }
     }
 
-    /** FR-04 / UC-02: a reset code is "emailed", then the user sets a new password. */
     private void forgotPassword() {
         String email = JOptionPane.showInputDialog(this, "Enter your account email:", emailField.getText());
         if (email == null || email.trim().isEmpty()) {

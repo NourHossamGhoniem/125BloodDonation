@@ -3,7 +3,6 @@ package com.bloodbank.model;
 import java.time.LocalDateTime;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** Sending the reserved units from the blood bank to the hospital. (Sara) */
 public class Delivery {
     private static final AtomicInteger COUNTER = new AtomicInteger(1);
 

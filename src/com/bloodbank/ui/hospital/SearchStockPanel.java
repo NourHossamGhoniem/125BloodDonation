@@ -12,7 +12,6 @@ import java.awt.*;
 import java.util.List;
 import java.util.function.Supplier;
 
-/** UC-13: search available blood by group, component and city. */
 public class SearchStockPanel extends JPanel {
     private final RequestController controller;
     private final Supplier<List<BloodBank>> banks;

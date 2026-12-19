@@ -12,7 +12,6 @@ import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 
-/** UC-16/17/18: follow my requests, cancel (before dispatch) and confirm receipt. */
 public class TrackRequestsPanel extends JPanel {
     private final RequestController controller;
     private final HospitalStaff staff;

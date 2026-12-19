@@ -16,7 +16,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-/** UC-26/27/28/30: request queue (EMERGENCY first), unit selection, approve / reject / dispatch. */
 public class RequestQueuePanel extends JPanel {
     private final RequestController controller;
     private final Supplier<BloodBank> bankSupplier;
@@ -37,7 +36,6 @@ public class RequestQueuePanel extends JPanel {
         setLayout(new BorderLayout(8, 8));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        // highlight EMERGENCY rows in red (NFR-15)
         table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean foc, int r, int c) {

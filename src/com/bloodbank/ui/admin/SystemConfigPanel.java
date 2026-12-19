@@ -10,12 +10,7 @@ import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.util.Map;
 
-/**
- * SystemConfigPanel - admin edits business rules (eligibility, expiry, security...).
- * Owner: Nour
- *
- * Only the "Value" column can be edited. Values are validated on Save.
- */
+
 public class SystemConfigPanel extends JPanel {
 
     private final AdminController controller = new AdminController();
@@ -68,7 +63,6 @@ public class SystemConfigPanel extends JPanel {
     }
 
     private void save() {
-        // finish the cell the admin is still typing in
         if (table.isEditing()) {
             table.getCellEditor().stopCellEditing();
         }

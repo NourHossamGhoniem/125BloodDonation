@@ -4,13 +4,7 @@ import com.bloodbank.enums.UserRole;
 
 import java.time.LocalDateTime;
 
-/**
- * User - base class for every account in the system.
- * Owner: Nour (abstract)
- *
- * Login / logout / password checking from the class diagram live in AuthService,
- * so this class only keeps the account data.
- */
+
 public abstract class User {
 
     private static int nextId = 1;
@@ -23,7 +17,6 @@ public abstract class User {
     protected UserRole role;
     protected boolean isActive = true;
 
-    // used by AuthService: 5 failed attempts lock the account for 15 minutes (NFR-10)
     protected int failedAttempts = 0;
     protected LocalDateTime lockedUntil = null;
 
@@ -51,7 +44,6 @@ public abstract class User {
     public int getFailedAttempts() { return failedAttempts; }
     public LocalDateTime getLockedUntil() { return lockedUntil; }
 
-    /** Locked only while the lock time has not passed yet. */
     public boolean isLocked() {
         return lockedUntil != null && LocalDateTime.now().isBefore(lockedUntil);
     }

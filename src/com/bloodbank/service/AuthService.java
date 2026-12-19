@@ -15,29 +15,16 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * AuthService - login, logout, passwords and session timeout.
- * Owner: Nour
- *
- * Requirements covered:
- *  - FR-03  log in / log out with email and password
- *  - FR-04  reset a forgotten password (code sent by email)
- *  - FR-05  edit own profile and password
- *  - NFR-07 passwords stored as salted SHA-256 hashes ("salt:hash"), never plain text
- *  - NFR-10 5 wrong passwords lock the account for 15 minutes
- *  - NFR-11 30 minutes without activity ends the session
- *  - BR-06  staff of a hospital that is not verified cannot log in
+
  */
 public class AuthService {
 
-    /** Thrown when a login is refused; the message is shown to the user. */
     public static class LoginException extends Exception {
         public LoginException(String message) {
             super(message);
         }
     }
 
-    /** A password reset code and when it stops working. */
     private static class ResetCode {
         String code;
         LocalDateTime expiresAt;
@@ -68,9 +55,7 @@ public class AuthService {
     private AuthService() {
     }
 
-    // ---------- password hashing ----------
 
-    /** Teammates: use this when creating new accounts (e.g. donor registration). */
     public static String hashPassword(String password) {
         byte[] salt = new byte[16];
         new SecureRandom().nextBytes(salt);
@@ -96,7 +81,6 @@ public class AuthService {
         }
     }
 
-    /** Password rule: at least 8 characters with at least one letter and one digit. */
     public static void validatePassword(String password) {
         if (password == null || password.length() < 8
                 || !password.matches(".*[A-Za-z].*") || !password.matches(".*[0-9].*")) {
@@ -104,7 +88,6 @@ public class AuthService {
         }
     }
 
-    // ---------- login / logout ----------
 
     public User login(String email, String password) throws LoginException {
         if (email == null || email.trim().isEmpty() || password == null || password.isEmpty()) {
@@ -122,7 +105,6 @@ public class AuthService {
             throw new LoginException("Account is locked. Try again in " + minutesLeft + " minute(s).");
         }
         if (user.getLockedUntil() != null) {
-            // the lock time has passed: start counting again
             user.setLockedUntil(null);
             user.setFailedAttempts(0);
         }
@@ -148,7 +130,6 @@ public class AuthService {
             throw new LoginException("Invalid email or password. " + left + " attempt(s) left.");
         }
 
-        // BR-06: hospital staff can only work once their hospital is verified by the admin
         if (user.getRole() == UserRole.HOSPITAL_STAFF) {
             Hospital hospital = store.findHospitalOfStaff(user);
             if (hospital != null && !hospital.isVerified()) {
@@ -173,13 +154,7 @@ public class AuthService {
         lastActivity = null;
     }
 
-    // ---------- forgotten password (FR-04, UC-02) ----------
-
-    /**
-     * Sends a 6-digit reset code to the user's email.
-     * For unknown emails nothing is sent, but the caller shows the same message
-     * so nobody can find out which emails have accounts.
-     */
+  
     public void requestPasswordReset(String email) {
         if (email == null) {
             return;
@@ -216,7 +191,6 @@ public class AuthService {
         store.addLog(user.getEmail(), "PASSWORD_RESET", "Password changed with reset code");
     }
 
-    // ---------- own profile (FR-05, UC-03) ----------
 
     public void updateProfile(String name, String phone) {
         if (currentUser == null) {
@@ -244,9 +218,7 @@ public class AuthService {
         store.addLog(currentUser.getEmail(), "PASSWORD_CHANGED", "User changed own password");
     }
 
-    // ---------- session timeout ----------
 
-    /** Called by the UI on every mouse/keyboard action. */
     public void touch() {
         if (currentUser != null) {
             lastActivity = LocalDateTime.now();

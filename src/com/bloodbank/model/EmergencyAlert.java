@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Call for donors when an EMERGENCY request cannot be covered from stock. (Sara) */
 public class EmergencyAlert {
     private final int alertId;
     private final BloodRequest request;
@@ -25,7 +24,6 @@ public class EmergencyAlert {
         this.radiusKm = radiusKm;
     }
 
-    /** Records who received the alert (the messages themselves are sent by AlertController). */
     public void sendToDonors(List<Donor> donors) {
         recipients.addAll(donors);
         sentAt = LocalDateTime.now();

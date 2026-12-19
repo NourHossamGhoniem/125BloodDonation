@@ -5,10 +5,8 @@ import com.bloodbank.ui.UiHelper;
 import javax.swing.*;
 import java.awt.*;
 
-/** UC-12: hospital registration form. The hospital stays PENDING until the administrator verifies it. */
 public class HospitalRegisterPanel extends JPanel {
 
-    /** Implemented by Nour's side (creates the Hospital with PENDING_VERIFICATION status). */
     public interface RegistrationHandler {
         /** @return message to show the user. Throw IllegalArgumentException for invalid data. */
         String register(String name, String address, String licenseNo);

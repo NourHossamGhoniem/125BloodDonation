@@ -8,7 +8,6 @@ import com.bloodbank.enums.UrgencyLevel;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** Doctor / nurse / lab employee of a hospital who requests blood. (Sara) */
 public class HospitalStaff extends User {
     private String jobTitle;
     private Hospital hospital;
@@ -20,7 +19,6 @@ public class HospitalStaff extends User {
         this.hospital = hospital;
     }
 
-    /** Builds a new PENDING request. Validation is done by RequestController. */
     public BloodRequest createRequest(int requestId, BloodBank bank, String patientRef,
                                       UrgencyLevel urgency, LocalDateTime requiredBy) {
         return new BloodRequest(requestId, this, bank, patientRef, urgency, requiredBy);
@@ -30,7 +28,6 @@ public class HospitalStaff extends User {
 
     public RequestStatus trackRequest(BloodRequest request) { return request.getStatus(); }
 
-    /** How many AVAILABLE, non-expired units match across the given banks. */
     public int searchStock(List<BloodBank> banks, BloodGroup group, ComponentType component) {
         int count = 0;
         for (BloodBank bank : banks) {

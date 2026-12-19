@@ -10,21 +10,18 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
 
-/** Business logic for emergency alerts to donors (UC-29, UC-11 alert side). (Sara) */
 public class AlertController {
     private final EmergencyAlertRepository repo;
     private final Notifier notifier;
-    private BiConsumer<Donor, BloodRequest> urgentBooker; // optional hook to Sama's AppointmentController
+    private BiConsumer<Donor, BloodRequest> urgentBooker;
 
     public AlertController(EmergencyAlertRepository repo, Notifier notifier) {
         this.repo = repo;
         this.notifier = notifier;
     }
 
-    /** Connect Sama's "book urgent appointment" here (FR-36). Optional. */
     public void setUrgentBooker(BiConsumer<Donor, BloodRequest> booker) { this.urgentBooker = booker; }
 
-    /** Blood-group rule: can a donor of group d give red cells to a patient of group p? */
     public static boolean canDonateTo(BloodGroup donor, BloodGroup patient) {
         String dn = donor.name(), pn = patient.name();
         String dAnt = dn.substring(0, dn.indexOf('_')), pAnt = pn.substring(0, pn.indexOf('_'));
@@ -34,7 +31,6 @@ public class AlertController {
             && (!dPos || pPos);
     }
 
-    /** FR-35: donors that are available, eligible, compatible and in the blood bank's city. */
     public List<Donor> findTargetDonors(BloodRequest req, List<Donor> allDonors) {
         String bankAddress = req.getBloodBank().getAddress().toLowerCase();
         List<Donor> found = new ArrayList<>();
@@ -60,7 +56,6 @@ public class AlertController {
                 + req.getRequiredBy().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")) + ". Open the app to accept or decline.";
     }
 
-    /** Sends the alert after staff confirmed (UC-29 step 4-5). */
     public EmergencyAlert sendAlert(BloodRequest req, List<Donor> donors, int radiusKm) {
         if (req.getUrgency() != UrgencyLevel.EMERGENCY)
             throw new IllegalStateException("Alerts can only be sent for EMERGENCY requests.");
@@ -82,7 +77,6 @@ public class AlertController {
         return alert;
     }
 
-    /** UC-11: donor answers. Returns the text to show to the donor. */
     public String respond(EmergencyAlert alert, Donor donor, boolean accept) {
         if (!alert.isOpen()) return "Thank you - the need has already been covered.";
         if (alert.hasResponded(donor)) return "You already answered this alert.";
@@ -99,7 +93,6 @@ public class AlertController {
 
     public void closeAlert(EmergencyAlert alert) { alert.close(); }
 
-    /** Closes the alert automatically once the request is fully covered. */
     public boolean closeIfCovered(EmergencyAlert alert) {
         if (alert.isOpen() && alert.getRequest().isFulfilled()) { alert.close(); return true; }
         return false;

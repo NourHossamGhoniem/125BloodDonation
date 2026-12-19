@@ -14,11 +14,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * ManageUsersPanel - admin creates, edits, deactivates / reactivates accounts
- * and unlocks locked ones (FR-42, UC-33).
- * Owner: Nour
- */
+
 public class ManageUsersPanel extends JPanel {
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
@@ -71,7 +67,7 @@ public class ManageUsersPanel extends JPanel {
         add(buttons, BorderLayout.SOUTH);
 
         searchButton.addActionListener(e -> refresh());
-        searchField.addActionListener(e -> refresh()); // Enter key
+        searchField.addActionListener(e -> refresh()); 
         createButton.addActionListener(e -> createAccount());
         editButton.addActionListener(e -> editSelected());
         activateButton.addActionListener(e -> changeActive(true));

@@ -10,20 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-/**
- * NotificationService - sends messages to users.
- * Owner: Nour
- *
- * Rule (NFR-06): try SMS up to 3 times. Every message is also kept in the app
- * (Notifications button), so if all SMS attempts fail the user still gets it.
- * channel = SMS when the SMS went through, IN_APP when only the in-app copy exists.
- *
- * SMS is simulated (printed to the console). It fails if the phone number
- * is not 11 digits, or randomly using "sms.failRate" from SystemConfig.
- *
- * Teammates use it like this:
- *   NotificationService.getInstance().notifyUser(donor, "Your appointment is confirmed");
- */
+
 public class NotificationService {
 
     private static NotificationService instance;
@@ -67,10 +54,7 @@ public class NotificationService {
         return notification;
     }
 
-    /**
-     * Sends an email (simulated: printed to the console) and keeps a copy
-     * in the user's notifications. Used for the password reset code (FR-04).
-     */
+   
     public Notification sendEmail(User user, String message) {
         System.out.println("[EMAIL] to " + user.getEmail() + ": " + message);
         Notification notification = new Notification(user, message, NotificationChannel.EMAIL, 0);
@@ -86,7 +70,7 @@ public class NotificationService {
         return random.nextDouble() >= failRate;
     }
 
-    /** All notifications of a user, newest first (shown in the dashboard). */
+ 
     public List<Notification> getNotificationsFor(User user) {
         List<Notification> result = new ArrayList<>();
         for (Notification n : store.getNotifications()) {

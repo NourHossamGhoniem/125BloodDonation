@@ -11,11 +11,7 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 
-/**
- * ReportsPanel - admin picks a report type and a date range, then views it
- * and exports it as CSV (FR-45, UC-31).
- * Owner: Nour
- */
+
 public class ReportsPanel extends JPanel {
 
     private final AdminController controller = new AdminController();
@@ -29,7 +25,6 @@ public class ReportsPanel extends JPanel {
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        // default range: first day of this month until today
         LocalDate today = LocalDate.now();
         fromField.setText(today.withDayOfMonth(1).toString());
         toField.setText(today.toString());

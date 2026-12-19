@@ -1,13 +1,6 @@
 package com.bloodbank.model;
 
-/**
- * BloodBank
- * Owner: Shared (Kareem stock + Sama drives/slots)
- *
- * Nour added the basic fields (used by ManageBloodBanksPanel).
- * Kareem: add stock methods (getAvailableUnits, getStockLevel, checkLowStock, removeExpiredUnits).
- * Sama: add drives / appointment slots.
- */
+
 public class BloodBank {
 
     private static int nextId = 1;
