@@ -1,0 +1,38 @@
+@startuml seq_book_appointment
+title Book Appointment (UC-07) - Sama
+actor Donor
+participant "BookAppointmentPanel\n(UI)" as UI
+participant AppointmentController as AC
+participant Donor as D <<model>>
+participant "BloodBank / DonationDrive\n(slots)" as BB
+participant AppointmentRepository as Repo
+participant Appointment as Appt <<model>>
+participant NotificationService as NS
+
+Donor -> UI : choose place, date, slot, press "Book"
+UI -> AC : book(donor, bank, drive, slotTime)
+AC -> D : evaluateEligibility(slotDate)
+D --> AC : EligibilityResult
+alt not eligible
+  AC --> UI : IllegalStateException(reason + next eligible date)
+  UI --> Donor : show reason and next eligible date
+else eligible
+  AC -> Repo : findActiveByDonor(donorId)
+  alt donor already has a BOOKED appointment
+    AC --> UI : IllegalStateException("cancel or reschedule first")
+    UI --> Donor : show message
+  else no active appointment
+    AC -> BB : slot exists and free? (capacity, drive capacity)
+    alt slot taken
+      AC --> UI : IllegalStateException("slot not available")
+      UI --> Donor : show remaining free slots
+    else slot free
+      AC -> Appt ** : new Appointment(status = BOOKED)
+      AC -> Repo : save(appointment)
+      AC -> NS : send(donor, confirmation, IN_APP / EMAIL)
+      AC --> UI : appointment
+      UI --> Donor : "Appointment booked"
+    end
+  end
+end
+@enduml
