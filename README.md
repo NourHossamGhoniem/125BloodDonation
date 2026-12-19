@@ -13,12 +13,18 @@ src/com/bloodbank/
   service/            Shared services (Auth, Notification)
   controller/         Business logic per module
   ui/                 Screens grouped by role (admin, donor, bloodbank, hospital)
+src/bloodbank/        Kareem module (donation, lab and inventory)
 ```
 
 ## Setup
 ```bash
 javac -d out $(find src -name "*.java")
 java -cp out com.bloodbank.Main
+
+# Kareem donation/lab/inventory module
+java -cp out bloodbank.demo.Demo
+java -cp out bloodbank.demo.SelfTest
+java -Djava.awt.headless=true -cp out bloodbank.ui.UiSmokeTest
 ```
 
 ## Demo Logins
