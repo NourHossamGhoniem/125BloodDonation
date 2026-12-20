@@ -100,6 +100,7 @@ public class RequestController {
     }
 
     public List<BloodRequest> getRequestsOfHospital(Hospital h) {
+        if (h == null) return new ArrayList<>();
         List<BloodRequest> list = repo.findByHospital(h);
         list.sort(Comparator.comparingInt(BloodRequest::getRequestId).reversed());
         return list;
