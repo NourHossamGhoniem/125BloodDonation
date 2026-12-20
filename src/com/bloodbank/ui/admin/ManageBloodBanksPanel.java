@@ -10,10 +10,7 @@ import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.util.List;
 
-/**
- * ManageBloodBanksPanel - admin adds, edits and removes blood banks.
- * Owner: Nour
- */
+
 public class ManageBloodBanksPanel extends JPanel {
 
     private final AdminController controller = new AdminController();
@@ -40,7 +37,6 @@ public class ManageBloodBanksPanel extends JPanel {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.getSelectionModel().addListSelectionListener(e -> fillFormFromSelection());
 
-        // form under the table
         JPanel form = new JPanel(new GridLayout(4, 2, 5, 5));
         form.add(new JLabel("Name:"));
         form.add(nameField);

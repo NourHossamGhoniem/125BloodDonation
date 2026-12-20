@@ -15,7 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-/** UC-29: find donors, preview, confirm, send, and watch the live count of accepted donors. */
 public class EmergencyAlertPanel extends JPanel {
     private final AlertController alerts;
     private final RequestController requests;
@@ -81,7 +80,6 @@ public class EmergencyAlertPanel extends JPanel {
         add(center, BorderLayout.CENTER);
         add(bottom, BorderLayout.SOUTH);
 
-        // live count of responses (refreshes every 2 seconds)
         new Timer(2000, e -> updateLive()).start();
         loadEmergencies();
     }

@@ -1,9 +1,6 @@
 package com.bloodbank.repository;
 
-/**
- * Repository
- * Owner: Nour (shared generic interface)
- */
+
 public interface Repository<T, ID> {
 
     void save(T entity);

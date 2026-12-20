@@ -6,7 +6,6 @@ import com.bloodbank.model.EmergencyAlert;
 import java.util.ArrayList;
 import java.util.List;
 
-/** In-memory storage for emergency alerts. (Sara) */
 public class EmergencyAlertRepository {
     private final List<EmergencyAlert> alerts = new ArrayList<>();
     private int nextId = 1;
@@ -20,7 +19,6 @@ public class EmergencyAlertRepository {
         return null;
     }
 
-    /** The open alert of a request, or null. */
     public EmergencyAlert findOpenByRequest(BloodRequest r) {
         for (EmergencyAlert a : alerts) if (a.getRequest() == r && a.isOpen()) return a;
         return null;

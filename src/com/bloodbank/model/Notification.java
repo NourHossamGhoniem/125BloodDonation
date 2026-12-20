@@ -4,13 +4,7 @@ import com.bloodbank.enums.NotificationChannel;
 
 import java.time.LocalDateTime;
 
-/**
- * Notification - one message sent to a user.
- * Owner: Nour
- *
- * channel = SMS if the SMS went through, IN_APP if all SMS attempts failed
- * (see NotificationService).
- */
+
 public class Notification {
 
     private static int nextId = 1;

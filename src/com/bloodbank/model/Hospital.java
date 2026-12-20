@@ -6,15 +6,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Hospital
- * Owner: Nour
- *
- * State machine (see docs/diagrams/state_hospital.puml):
- *   PENDING_VERIFICATION --verify()--> VERIFIED
- *   PENDING_VERIFICATION --reject()--> REJECTED
- *   REJECTED --resubmit()--> PENDING_VERIFICATION
- */
+
 public class Hospital {
 
     private static int nextId = 1;
@@ -53,7 +45,6 @@ public class Hospital {
         rejectionReason = reason;
     }
 
-    /** Called when a rejected hospital fixes its data and applies again. */
     public void resubmit() {
         if (status != HospitalStatus.REJECTED) {
             throw new IllegalStateException("Only rejected hospitals can be resubmitted");

@@ -13,10 +13,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * VerifyHospitalsPanel - admin approves or rejects newly registered hospitals.
- * Owner: Nour
- */
+
 public class VerifyHospitalsPanel extends JPanel {
 
     private final AdminController controller = new AdminController();
@@ -63,7 +60,6 @@ public class VerifyHospitalsPanel extends JPanel {
         rejectButton.addActionListener(e -> rejectSelected());
         refreshButton.addActionListener(e -> refresh());
 
-        // reload the table every time this screen is opened
         addComponentListener(new ComponentAdapter() {
             @Override
             public void componentShown(ComponentEvent e) {
@@ -122,7 +118,7 @@ public class VerifyHospitalsPanel extends JPanel {
         }
         String reason = JOptionPane.showInputDialog(this, "Reason for rejecting \"" + h.getName() + "\":");
         if (reason == null) {
-            return; // cancelled
+            return; 
         }
         try {
             controller.rejectHospital(h, reason);

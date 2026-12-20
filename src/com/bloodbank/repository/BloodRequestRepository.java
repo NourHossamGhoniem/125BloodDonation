@@ -7,7 +7,6 @@ import com.bloodbank.model.Hospital;
 import java.util.ArrayList;
 import java.util.List;
 
-/** In-memory storage for blood requests. (Sara) */
 public class BloodRequestRepository {
     private final List<BloodRequest> requests = new ArrayList<>();
     private int nextId = 1;
