@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class BloodRequestRepository {
-    private final List<BloodRequest> requests = new ArrayList<>();
+    private final List<BloodRequest> requests = DataStore.getInstance().getBloodRequests();
     private int nextId = 1;
 
     public int nextId() { return nextId++; }

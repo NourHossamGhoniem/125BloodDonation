@@ -1,8 +1,12 @@
 package com.bloodbank.repository;
 
+import com.bloodbank.enums.BloodGroup;
+import com.bloodbank.enums.ComponentType;
+import com.bloodbank.enums.UnitStatus;
 import com.bloodbank.model.*;
 import com.bloodbank.service.AuthService;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -71,6 +75,12 @@ public class DataStore {
         HospitalStaff pendingStaff = new HospitalStaff("Dr. Laila Adel", "pending@test.com",
                 "123", AuthService.hashPassword("Pending@123"));
 
+        donor.setBloodGroup(BloodGroup.O_NEG);
+        donor.setDateOfBirth(LocalDate.of(2000, 5, 14));
+        donor.setGender("Male");
+        donor.setWeight(75);
+        donor.setCity("Cairo");
+
         users.add(admin);
         users.add(donor);
         users.add(bankStaff);
@@ -94,7 +104,25 @@ public class DataStore {
         bankStaff.setBloodBank(central);
         bankStaff.setPosition("Lab Technician");
 
+        addDemoUnits(central, BloodGroup.A_POS, ComponentType.RED_CELLS, 3);
+        addDemoUnits(central, BloodGroup.O_NEG, ComponentType.RED_CELLS, 2);
+        addDemoUnits(central, BloodGroup.B_POS, ComponentType.PLATELETS, 2);
+        addDemoUnits(giza, BloodGroup.O_POS, ComponentType.RED_CELLS, 4);
+        addDemoUnits(giza, BloodGroup.AB_POS, ComponentType.PLASMA, 2);
+
         addLog("SYSTEM", "SEED_DATA", "Demo data loaded");
+    }
+
+    private void addDemoUnits(BloodBank bank, BloodGroup group, ComponentType component, int count) {
+        int shelfLife = config.getInt("unit.expiryDays." + component);
+        for (int i = 0; i < count; i++) {
+            LocalDate collected = LocalDate.now().minusDays(i);
+            BloodUnit unit = new BloodUnit(String.format("BU-%04d", bloodUnits.size() + 1),
+                    group, component, collected, collected.plusDays(shelfLife));
+            unit.setStatus(UnitStatus.AVAILABLE);
+            bloodUnits.add(unit);
+            bank.addUnit(unit);
+        }
     }
 
 

@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class EmergencyAlertRepository {
-    private final List<EmergencyAlert> alerts = new ArrayList<>();
+    private final List<EmergencyAlert> alerts = DataStore.getInstance().getEmergencyAlerts();
     private int nextId = 1;
 
     public int nextId() { return nextId++; }

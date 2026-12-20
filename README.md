@@ -16,8 +16,13 @@ src/com/bloodbank/
 ```
 
 ## Setup
+Needs JDK 17 or newer.
+
+**Windows:** double-click `run.bat`, or run `.\run.bat` in a terminal from the project folder.
+
+**Any system:**
 ```bash
-javac -d out $(find src -name "*.java")
+javac -encoding UTF-8 -d out -sourcepath src src/com/bloodbank/Main.java
 java -cp out com.bloodbank.Main
 ```
 

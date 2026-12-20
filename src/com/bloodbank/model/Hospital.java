@@ -58,6 +58,7 @@ public class Hospital {
 
     public void addStaff(HospitalStaff member) {
         staff.add(member);
+        member.setHospital(this);
     }
 
     public List<HospitalStaff> getStaff() { return staff; }

@@ -1,5 +1,8 @@
 package com.bloodbank.ui;
 
+import com.bloodbank.model.BloodBank;
+import com.bloodbank.model.BloodBankStaff;
+import com.bloodbank.model.HospitalStaff;
 import com.bloodbank.model.Notification;
 import com.bloodbank.model.User;
 import com.bloodbank.repository.DataStore;
@@ -16,6 +19,7 @@ import java.awt.*;
 import java.awt.event.AWTEventListener;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.function.Supplier;
 
 
 public class DashboardShell extends JFrame {
@@ -94,18 +98,21 @@ public class DashboardShell extends JFrame {
                 addScreen("Emergency Alerts", new AlertResponsePanel());
                 break;
             case BLOOD_BANK_STAFF:
+                Supplier<BloodBank> bank = ((BloodBankStaff) user)::getBloodBank;
                 addScreen("Screening", new ScreeningPanel());
                 addScreen("Record Donation", new RecordDonationPanel());
                 addScreen("Test Results", new TestResultsPanel());
                 addScreen("Inventory", new InventoryPanel());
-                addScreen("Request Queue", new RequestQueuePanel());
-                addScreen("Emergency Alerts", new EmergencyAlertPanel());
+                addScreen("Request Queue", new RequestQueuePanel(ModuleWiring.REQUESTS, bank, () -> bank.get().getAvailableUnits()));
+                addScreen("Emergency Alerts", new EmergencyAlertPanel(ModuleWiring.ALERTS, ModuleWiring.REQUESTS, bank, ModuleWiring::donors));
                 break;
             case HOSPITAL_STAFF:
-                addScreen("Hospital Info", new HospitalRegisterPanel());
-                addScreen("Search Stock", new SearchStockPanel());
-                addScreen("New Request", new NewRequestPanel());
-                addScreen("Track Requests", new TrackRequestsPanel());
+                HospitalStaff staff = (HospitalStaff) user;
+                Supplier<List<BloodBank>> banks = DataStore.getInstance()::getBloodBanks;
+                addScreen("Hospital Info", new HospitalRegisterPanel(ModuleWiring::registerHospital));
+                addScreen("Search Stock", new SearchStockPanel(ModuleWiring.REQUESTS, banks));
+                addScreen("New Request", new NewRequestPanel(ModuleWiring.REQUESTS, staff, banks));
+                addScreen("Track Requests", new TrackRequestsPanel(ModuleWiring.REQUESTS, staff));
                 break;
         }
     }

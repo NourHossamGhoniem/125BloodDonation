@@ -16,7 +16,6 @@ import java.util.HashMap;
 import java.util.Map;
 
 
- */
 public class AuthService {
 
     public static class LoginException extends Exception {
