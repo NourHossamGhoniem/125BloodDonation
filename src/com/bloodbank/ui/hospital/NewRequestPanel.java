@@ -8,6 +8,7 @@ import com.bloodbank.model.BloodBank;
 import com.bloodbank.model.BloodRequest;
 import com.bloodbank.model.HospitalStaff;
 import com.bloodbank.model.RequestItem;
+import com.bloodbank.ui.RequestsModule;
 import com.bloodbank.ui.UiHelper;
 
 import javax.swing.*;
@@ -20,9 +21,10 @@ import java.util.function.Supplier;
 
 public class NewRequestPanel extends JPanel {
     private final RequestController controller;
-    private final HospitalStaff staff;
+    private final Supplier<HospitalStaff> staffSupplier;
+    private final Supplier<List<BloodBank>> banks;
 
-    private final JComboBox<BloodBank> bankBox;
+    private final JComboBox<BloodBank> bankBox = UiHelper.bankCombo(new ArrayList<>());
     private final JTextField patientField = new JTextField(15);
     private final JComboBox<UrgencyLevel> urgencyBox = new JComboBox<>(UrgencyLevel.values());
     private final JTextField requiredByField =
@@ -35,20 +37,25 @@ public class NewRequestPanel extends JPanel {
     private final DefaultListModel<RequestItem> itemModel = new DefaultListModel<>();
     private final JList<RequestItem> itemList = new JList<>(itemModel);
 
-    public NewRequestPanel(RequestController controller, HospitalStaff staff, Supplier<List<BloodBank>> banks) {
+    public NewRequestPanel() {
+        this(RequestsModule.requests(), RequestsModule::getCurrentStaff, RequestsModule::getBanks);
+    }
+
+    public NewRequestPanel(RequestController controller, Supplier<HospitalStaff> staffSupplier,
+                           Supplier<List<BloodBank>> banks) {
         this.controller = controller;
-        this.staff = staff;
-        this.bankBox = UiHelper.bankCombo(banks.get());
+        this.staffSupplier = staffSupplier;
+        this.banks = banks;
 
         setLayout(new BorderLayout(8, 8));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
         JPanel form = new JPanel(new GridLayout(0, 2, 6, 6));
-        form.add(new JLabel("Blood bank:"));                form.add(bankBox);
-        form.add(new JLabel("Patient reference:"));         form.add(patientField);
-        form.add(new JLabel("Urgency:"));                   form.add(urgencyBox);
+        form.add(new JLabel("Blood bank:"));                     form.add(bankBox);
+        form.add(new JLabel("Patient reference:"));              form.add(patientField);
+        form.add(new JLabel("Urgency:"));                        form.add(urgencyBox);
         form.add(new JLabel("Required by (yyyy-MM-dd HH:mm):")); form.add(requiredByField);
-        form.add(new JLabel("Emergency reason:"));          form.add(reasonField);
+        form.add(new JLabel("Emergency reason:"));               form.add(reasonField);
         reasonField.setEnabled(false);
 
         emergencyBanner.setOpaque(true);
@@ -87,10 +94,21 @@ public class NewRequestPanel extends JPanel {
         add(north, BorderLayout.NORTH);
         add(itemsPanel, BorderLayout.CENTER);
         add(submit, BorderLayout.SOUTH);
+
+        reloadBanks();
+        UiHelper.onShow(this, this::reloadBanks);
+    }
+
+    private void reloadBanks() {
+        Object keep = bankBox.getSelectedItem();
+        bankBox.setModel(new DefaultComboBoxModel<>(banks.get().toArray(new BloodBank[0])));
+        if (keep != null) bankBox.setSelectedItem(keep);
     }
 
     private void submit() {
         try {
+            HospitalStaff staff = staffSupplier.get();
+            if (staff == null) throw new IllegalStateException("No hospital staff user is logged in.");
             List<RequestItem> items = new ArrayList<>();
             for (int i = 0; i < itemModel.size(); i++) items.add(itemModel.get(i));
             BloodRequest req = controller.submitRequest(staff, (BloodBank) bankBox.getSelectedItem(),

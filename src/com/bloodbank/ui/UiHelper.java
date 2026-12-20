@@ -5,6 +5,7 @@ import com.bloodbank.model.BloodBank;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.Component;
+import java.awt.event.HierarchyEvent;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -43,5 +44,11 @@ public final class UiHelper {
             }
         });
         return cb;
+    }
+
+    public static void onShow(JComponent c, Runnable action) {
+        c.addHierarchyListener(e -> {
+            if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && c.isShowing()) action.run();
+        });
     }
 }

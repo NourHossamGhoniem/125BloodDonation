@@ -4,6 +4,7 @@ import com.bloodbank.controller.RequestController;
 import com.bloodbank.model.BloodRequest;
 import com.bloodbank.model.HospitalStaff;
 import com.bloodbank.model.RequestItem;
+import com.bloodbank.ui.RequestsModule;
 import com.bloodbank.ui.UiHelper;
 
 import javax.swing.*;
@@ -11,17 +12,22 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 public class TrackRequestsPanel extends JPanel {
     private final RequestController controller;
-    private final HospitalStaff staff;
+    private final Supplier<HospitalStaff> staffSupplier;
     private final DefaultTableModel model = UiHelper.model("#", "Blood bank", "Urgency", "Status", "Required by", "Items");
     private final JTable table = new JTable(model);
     private List<BloodRequest> current = new ArrayList<>();
 
-    public TrackRequestsPanel(RequestController controller, HospitalStaff staff) {
+    public TrackRequestsPanel() {
+        this(RequestsModule.requests(), RequestsModule::getCurrentStaff);
+    }
+
+    public TrackRequestsPanel(RequestController controller, Supplier<HospitalStaff> staffSupplier) {
         this.controller = controller;
-        this.staff = staff;
+        this.staffSupplier = staffSupplier;
         setLayout(new BorderLayout(8, 8));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
@@ -37,11 +43,14 @@ public class TrackRequestsPanel extends JPanel {
         add(buttons, BorderLayout.NORTH);
         add(new JScrollPane(table), BorderLayout.CENTER);
         refresh();
+        UiHelper.onShow(this, this::refresh);
     }
 
     public void refresh() {
         model.setRowCount(0);
-        current = controller.getRequestsOfHospital(staff.getHospital());
+        HospitalStaff staff = staffSupplier.get();
+        current = (staff == null || staff.getHospital() == null)
+                ? new ArrayList<>() : controller.getRequestsOfHospital(staff.getHospital());
         for (BloodRequest r : current) {
             StringBuilder items = new StringBuilder();
             for (RequestItem i : r.getItems()) { if (items.length() > 0) items.append("; "); items.append(i); }

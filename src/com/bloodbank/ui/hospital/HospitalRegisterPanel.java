@@ -1,5 +1,6 @@
 package com.bloodbank.ui.hospital;
 
+import com.bloodbank.ui.RequestsModule;
 import com.bloodbank.ui.UiHelper;
 
 import javax.swing.*;
@@ -8,7 +9,6 @@ import java.awt.*;
 public class HospitalRegisterPanel extends JPanel {
 
     public interface RegistrationHandler {
-        /** @return message to show the user. Throw IllegalArgumentException for invalid data. */
         String register(String name, String address, String licenseNo);
     }
 
@@ -16,12 +16,16 @@ public class HospitalRegisterPanel extends JPanel {
     private final JTextField addressField = new JTextField(25);
     private final JTextField licenseField = new JTextField(25);
 
+    public HospitalRegisterPanel() {
+        this((n, a, l) -> RequestsModule.getRegistrationHandler().register(n, a, l));
+    }
+
     public HospitalRegisterPanel(RegistrationHandler handler) {
         setLayout(new BorderLayout(10, 10));
         JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
-        form.add(new JLabel("Hospital name:"));    form.add(nameField);
+        form.add(new JLabel("Hospital name:"));       form.add(nameField);
         form.add(new JLabel("Address (with city):")); form.add(addressField);
-        form.add(new JLabel("License number:"));   form.add(licenseField);
+        form.add(new JLabel("License number:"));      form.add(licenseField);
 
         JButton register = new JButton("Register hospital");
         register.addActionListener(e -> {

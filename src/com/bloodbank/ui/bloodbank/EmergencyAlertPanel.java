@@ -7,6 +7,7 @@ import com.bloodbank.model.BloodBank;
 import com.bloodbank.model.BloodRequest;
 import com.bloodbank.model.Donor;
 import com.bloodbank.model.EmergencyAlert;
+import com.bloodbank.ui.RequestsModule;
 import com.bloodbank.ui.UiHelper;
 
 import javax.swing.*;
@@ -30,6 +31,11 @@ public class EmergencyAlertPanel extends JPanel {
     private final JButton closeBtn = new JButton("Close alert");
     private List<Donor> found = new ArrayList<>();
     private EmergencyAlert currentAlert;
+
+    public EmergencyAlertPanel() {
+        this(RequestsModule.alerts(), RequestsModule.requests(),
+                RequestsModule::getCurrentBank, RequestsModule::getDonors);
+    }
 
     public EmergencyAlertPanel(AlertController alerts, RequestController requests,
                                Supplier<BloodBank> bankSupplier, Supplier<List<Donor>> donorSupplier) {
@@ -82,11 +88,14 @@ public class EmergencyAlertPanel extends JPanel {
 
         new Timer(2000, e -> updateLive()).start();
         loadEmergencies();
+        UiHelper.onShow(this, this::loadEmergencies);
     }
 
     private void loadEmergencies() {
         requestBox.removeAllItems();
-        for (BloodRequest r : requests.getQueue(bankSupplier.get()))
+        BloodBank bank = bankSupplier.get();
+        if (bank == null) return;
+        for (BloodRequest r : requests.getQueue(bank))
             if (r.getUrgency() == UrgencyLevel.EMERGENCY) requestBox.addItem(r);
     }
 

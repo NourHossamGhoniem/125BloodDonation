@@ -4,6 +4,7 @@ import com.bloodbank.controller.RequestController;
 import com.bloodbank.enums.BloodGroup;
 import com.bloodbank.enums.ComponentType;
 import com.bloodbank.model.BloodBank;
+import com.bloodbank.ui.RequestsModule;
 import com.bloodbank.ui.UiHelper;
 
 import javax.swing.*;
@@ -19,6 +20,10 @@ public class SearchStockPanel extends JPanel {
     private final JComboBox<Object> componentBox = new JComboBox<>();
     private final JTextField cityField = new JTextField(12);
     private final DefaultTableModel model = UiHelper.model("Blood bank", "Blood group", "Component", "Units", "Earliest expiry");
+
+    public SearchStockPanel() {
+        this(RequestsModule.requests(), RequestsModule::getBanks);
+    }
 
     public SearchStockPanel(RequestController controller, Supplier<List<BloodBank>> banks) {
         this.controller = controller;

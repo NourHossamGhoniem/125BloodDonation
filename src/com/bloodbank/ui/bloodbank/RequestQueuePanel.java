@@ -6,6 +6,7 @@ import com.bloodbank.model.BloodBank;
 import com.bloodbank.model.BloodRequest;
 import com.bloodbank.model.BloodUnit;
 import com.bloodbank.model.RequestItem;
+import com.bloodbank.ui.RequestsModule;
 import com.bloodbank.ui.UiHelper;
 
 import javax.swing.*;
@@ -27,6 +28,10 @@ public class RequestQueuePanel extends JPanel {
     private final JList<BloodUnit> unitList = new JList<>(unitModel);
     private final JLabel detail = new JLabel("Select a request");
     private List<BloodRequest> current = new ArrayList<>();
+
+    public RequestQueuePanel() {
+        this(RequestsModule.requests(), RequestsModule::getCurrentBank, RequestsModule::getUnits);
+    }
 
     public RequestQueuePanel(RequestController controller, Supplier<BloodBank> bankSupplier,
                              Supplier<List<BloodUnit>> stockSupplier) {
@@ -83,19 +88,21 @@ public class RequestQueuePanel extends JPanel {
         add(new JScrollPane(table), BorderLayout.CENTER);
         add(right, BorderLayout.EAST);
         refresh();
+        UiHelper.onShow(this, this::refresh);
     }
 
     public void refresh() {
         model.setRowCount(0);
-        current = controller.getQueue(bankSupplier.get());
+        unitModel.clear();
+        detail.setText("Select a request");
+        BloodBank bank = bankSupplier.get();
+        current = (bank == null) ? new ArrayList<>() : controller.getQueue(bank);
         for (BloodRequest r : current) {
             StringBuilder items = new StringBuilder();
             for (RequestItem i : r.getItems()) { if (items.length() > 0) items.append("; "); items.append(i); }
             model.addRow(new Object[]{r.getRequestId(), r.getUrgency(), r.getHospital().getName(), r.getPatientRef(),
                     r.getRequiredBy().format(UiHelper.DT), r.getStatus(), items});
         }
-        unitModel.clear();
-        detail.setText("Select a request");
     }
 
     private BloodRequest selected() {
