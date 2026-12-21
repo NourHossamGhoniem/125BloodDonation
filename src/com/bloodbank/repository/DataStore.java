@@ -76,10 +76,7 @@ public class DataStore {
                 "123", AuthService.hashPassword("Pending@123"));
 
         donor.setBloodGroup(BloodGroup.O_NEG);
-        donor.setDateOfBirth(LocalDate.of(2000, 5, 14));
-        donor.setGender("Male");
-        donor.setWeight(75);
-        donor.setCity("Cairo");
+        donor.updateDetails(donor.getName(), donor.getPhone(), "Male", 75, "Cairo");
 
         users.add(admin);
         users.add(donor);

@@ -1,0 +1,96 @@
+@startuml class_diagram_sama_part
+title Refined class diagram - Donor Services (Sama)
+skinparam classAttributeIconSize 0
+class Donor {
+ -bloodGroup: BloodGroup
+ -dateOfBirth: LocalDate
+ -gender: String
+ -weight: double
+ -city: String
+ -lastDonationDate: LocalDate
+ -isAvailable: boolean
+ +checkEligibility(): boolean
+ +evaluateEligibility(onDate: LocalDate): EligibilityResult
+ +getNextEligibleDate(): LocalDate
+ +respondToAlert(alertId: int, bank: BloodBank, accept: boolean): void
+}
+abstract class User
+class EligibilityResult {
+ -eligible: boolean
+ -reason: String
+ -nextEligibleDate: LocalDate
+}
+class Appointment {
+ -appointmentId: int
+ -dateTime: LocalDateTime
+ -status: AppointmentStatus
+ -urgent: boolean
+ -reminderSent: boolean
+ +cancel(): void
+ +reschedule(t: LocalDateTime, b: BloodBank, d: DonationDrive): void
+ +markAttendance(r: AppointmentStatus): void
+}
+class DonationDrive {
+ -driveId: int
+ -location: String
+ -city: String
+ -date: LocalDate
+ -capacity: int
+ +addSlot(time: LocalTime, cap: int): void
+}
+class TimeSlot {
+ -bankId: int
+ -dateTime: LocalDateTime
+ -capacity: int
+}
+class DonorController <<singleton>> {
+ +register(...): Donor
+ +updateProfile(...): void
+ +setAvailability(d: Donor, a: boolean): void
+ +checkEligibility(d: Donor): EligibilityResult
+ +viewHistory(d: Donor): List<HistoryEntry>
+ +findBloodBanksByCity(c: String): List<BloodBank>
+ +findDrivesByCity(c: String): List<DonationDrive>
+ +respondToAlert(d, alertId, bank, accept): AlertReply
+}
+class AppointmentController <<singleton>> {
+ +book(d, bank, drive, time): Appointment
+ +bookUrgent(d, bank): Appointment
+ +cancel(d, id): void
+ +reschedule(d, id, bank, drive, time): void
+ +openSlot(bank, time, cap): void
+ +createDrive(...): DonationDrive
+ +getFreeSlots(bank, date): List<TimeSlot>
+ +markAttendance(id, status): void
+ +sendDueReminders(): int
+}
+interface AlertResponseListener {
+ +isAlertOpen(alertId: int): boolean
+ +onDonorResponse(...): void
+}
+class DonorRepository
+class AppointmentRepository
+interface "Repository<T, ID>" as Repo
+class BloodBank
+
+class NotificationService
+class SystemConfig
+class DataStore
+
+User <|-- Donor
+Donor "1" -- "0..*" Appointment : books
+Appointment "0..*" --> "1" BloodBank : at
+Appointment "0..*" --> "0..1" DonationDrive : in
+BloodBank "1" o-- "0..*" DonationDrive : organizes
+DonationDrive *-- "0..*" TimeSlot
+Donor ..> EligibilityResult
+Donor ..> SystemConfig : reads rules (via DataStore)
+DonorController ..> DonorRepository
+DonorController ..> AppointmentController
+DonorController ..> AlertResponseListener : Sara implements
+DonorController ..> "history provider" : Kareem plugs in
+AppointmentController ..> AppointmentRepository
+AppointmentController ..> NotificationService
+DonorRepository ..|> Repo
+AppointmentRepository ..|> Repo
+@enduml

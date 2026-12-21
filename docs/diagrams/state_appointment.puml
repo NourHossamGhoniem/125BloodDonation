@@ -1,0 +1,12 @@
+@startuml state_appointment
+title State diagram - Appointment (Sama)
+[*] --> BOOKED : book() / confirmation sent
+BOOKED --> CANCELLED : cancel() by donor\n[before cancel cutoff]
+BOOKED --> BOOKED : reschedule()\n[before cutoff, new slot free]
+BOOKED --> COMPLETED : markAttendance(COMPLETED)\nor donation recorded (Kareem)
+BOOKED --> NO_SHOW : markAttendance(NO_SHOW)
+BOOKED --> CANCELLED : replaced by urgent appointment\n(accepted emergency alert)
+CANCELLED --> [*]
+COMPLETED --> [*]
+NO_SHOW --> [*]
+@enduml
