@@ -1,0 +1,154 @@
+@startuml
+title Refined class diagram: Donation, Lab and Inventory module (Kareem)
+skinparam classAttributeIconSize 0
+skinparam style strictuml
+
+package "model" {
+  class BloodBank {
+    -bankId: int
+    -name: String
+    -address: String
+    -city: String
+    -phone: String
+    -workingHours: String
+    -units: List<BloodUnit>
+    +addUnit(unit: BloodUnit): void
+    +getAvailableUnits(today: LocalDate): List<BloodUnit>
+    +getStockLevel(g: BloodGroup, c: ComponentType, today: LocalDate): int
+    +getStockSummary(today: LocalDate): Map
+    +getLowStockGroups(min: int, today: LocalDate): List<BloodGroup>
+    +checkLowStock(min: int): boolean
+    +getExpiringWithin(days: int, today: LocalDate): List<BloodUnit>
+    +removeExpired(today: LocalDate): List<BloodUnit>
+  }
+
+  class BloodUnit {
+    -unitCode: String
+    -bloodGroup: BloodGroup
+    -component: ComponentType
+    -collectionDate: LocalDate
+    -expiryDate: LocalDate
+    -status: UnitStatus
+    -bankId: int
+    -donationId: int
+    -reservedForRequestId: Integer
+    +isExpired(today: LocalDate): boolean
+    +isCompatible(g: BloodGroup): boolean
+    +updateStatus(target: UnitStatus, today: LocalDate): void
+    +reserve(requestId: int, today: LocalDate): void
+    +release(today: LocalDate): void
+  }
+
+  class Donation {
+    -donationId: int
+    -donationDate: LocalDate
+    -volumeMl: int
+    -donorId: int
+    -bankId: int
+    +createUnits(group, components, cfg, codeSupplier): List<BloodUnit>
+    +applyTestResult(result: TestResult, today: LocalDate): void
+  }
+
+  class HealthScreening {
+    -weight: double
+    -hemoglobin: double
+    -bloodPressure: String
+    -temperature: double
+    -passed: boolean
+    -deferralReason: String
+    +evaluate(cfg: SystemConfig): boolean
+  }
+
+  class TestResult {
+    -testDate: LocalDate
+    -result: String
+    -isSafe: boolean
+  }
+}
+
+package "controller" {
+  class DonationController {
+    +screenDonor(staffId, donor, weight, hb, bp, temp): HealthScreening
+    +recordDonation(staffId, donor, bank, screening, volumeMl, components, groupIfUnknown, appointmentId): Donation
+    +recordTestResult(staffId, donationId, text, isSafe): Donation
+    +getDonationsAwaitingResults(bankId: int): List<Donation>
+    +getDonationHistory(donorId: int): List<Donation>
+  }
+
+  class InventoryController {
+    +getStockSummary(bank): Map
+    +getLowStockGroups(bank): List<BloodGroup>
+    +getExpiringSoon(bank): List<BloodUnit>
+    +searchUnits(bank, codeFilter): List<BloodUnit>
+    +changeStatus(staffId, unitCode, newStatus, reason): BloodUnit
+    +discardUnit(staffId, unitCode, reason): BloodUnit
+    +runExpiryCheck(actor, bank): ExpiryCheckResult
+    +findCompatibleUnits(bank, patientGroup, component): List<BloodUnit>
+    +reserveUnit(staffId, unitCode, requestId): BloodUnit
+    +releaseUnit(staffId, unitCode): BloodUnit
+    +markDispatched(staffId, unitCode): BloodUnit
+    +markUsed(staffId, unitCode): BloodUnit
+  }
+}
+
+package "repo" {
+  class BloodUnitRepository {
+    +nextUnitCode(bankId, date): String
+    +save(unit): void
+    +findByCode(code): Optional<BloodUnit>
+    +findByBank(bankId): List<BloodUnit>
+  }
+  class DonationRepository {
+    +nextId(): int
+    +save(d: Donation): void
+    +findById(id): Optional<Donation>
+    +findByDonor(donorId): List<Donation>
+    +findAwaitingResults(bankId): List<Donation>
+    +saveDeferral(donorId, s): void
+  }
+  class BloodBankRepository {
+    +save(bank): void
+    +findById(id): Optional<BloodBank>
+    +findAll(): List<BloodBank>
+  }
+}
+
+package "ui" {
+  class DonationPanel <<JPanel>>
+  class InventoryPanel <<JPanel>>
+}
+
+enum UnitStatus {
+  QUARANTINED
+  AVAILABLE
+  RESERVED
+  DISPATCHED
+  USED
+  DISCARDED
+  EXPIRED
+}
+
+' relationships (same as Phase 1, plus the new ones)
+BloodBank "1" o-- "0..*" BloodUnit : stores
+Donation "1" *-- "1" HealthScreening : preceded by
+Donation "1" *-- "0..1" TestResult : tested by
+Donation "1" --> "1..*" BloodUnit : produces
+BloodUnit --> UnitStatus
+
+DonationController ..> Donation
+DonationController ..> HealthScreening
+DonationController --> DonationRepository
+DonationController --> BloodUnitRepository
+DonationController --> BloodBankRepository
+InventoryController ..> BloodBank
+InventoryController --> BloodUnitRepository
+InventoryController --> BloodBankRepository
+DonationPanel --> DonationController
+InventoryPanel --> InventoryController
+
+note bottom of InventoryController
+  Sara's request module calls only:
+  findCompatibleUnits, reserveUnit,
+  releaseUnit, markDispatched, markUsed
+end note
+@enduml

@@ -1,0 +1,37 @@
+@startuml
+title State diagram: BloodUnit
+skinparam style strictuml
+
+[*] --> QUARANTINED : Donation.createUnits()\n(FR-19)
+
+QUARANTINED --> AVAILABLE : lab result safe\nDonation.applyTestResult()
+QUARANTINED --> DISCARDED : lab result unsafe
+QUARANTINED --> EXPIRED : expiry date passed
+
+AVAILABLE --> RESERVED : BloodUnit.reserve(requestId)\n[not expired]\n(UC-28, FR-34)
+AVAILABLE --> DISCARDED : discardUnit(reason)\n(UC-24)
+AVAILABLE --> EXPIRED : expiry date passed\nBloodBank.removeExpired() (FR-25)
+
+RESERVED --> AVAILABLE : BloodUnit.release()\nrequest cancelled / rejected
+RESERVED --> DISPATCHED : markDispatched()\n[not expired]\n(UC-30)
+RESERVED --> DISCARDED : discardUnit(reason)
+RESERVED --> EXPIRED : expiry date passed
+
+DISPATCHED --> USED : markUsed()\nhospital confirms receipt (UC-18)
+DISPATCHED --> DISCARDED : returned damaged / unsafe
+
+USED --> [*]
+DISCARDED --> [*]
+EXPIRED --> [*]
+
+note right of RESERVED
+  A reserved unit belongs to exactly
+  one request (NFR-16). It cannot be set
+  to AVAILABLE by hand, only released
+  by cancelling the request (UC-23 4b).
+end note
+note bottom of EXPIRED
+  Added in Phase 2. Phase 1 had six
+  statuses; EXPIRED makes FR-25 visible.
+end note
+@enduml
