@@ -105,6 +105,7 @@ public class BloodRequest {
     public void markDelivered() {
         requireStatus("confirm receipt", RequestStatus.DISPATCHED);
         delivery.markDelivered();
+        for (BloodUnit u : allocatedUnits) setUnitStatus(u, UnitStatus.USED);
         status = RequestStatus.DELIVERED;
     }
 

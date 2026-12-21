@@ -8,7 +8,7 @@ import java.util.Map;
 
 public class SystemConfig {
 
-    private static final List<String> DECIMAL_KEYS = Arrays.asList("donor.minHemoglobin", "sms.failRate");
+    private static final List<String> DECIMAL_KEYS = Arrays.asList("donor.minHemoglobin", "screening.maxTemperatureC", "sms.failRate");
 
     private final Map<String, String> values = new LinkedHashMap<>();
     private final Map<String, String> descriptions = new LinkedHashMap<>();
@@ -19,6 +19,11 @@ public class SystemConfig {
         add("donor.minWeightKg", "50", "Minimum donor weight (kg)");
         add("donor.daysBetweenDonations", "90", "Days since last whole blood donation");
         add("donor.minHemoglobin", "12.5", "Minimum hemoglobin at screening (g/dL)");
+        add("screening.maxTemperatureC", "37.5", "Maximum body temperature at screening (C)");
+        add("screening.minSystolic", "90", "Lowest accepted systolic blood pressure");
+        add("screening.maxSystolic", "180", "Highest accepted systolic blood pressure");
+        add("screening.minDiastolic", "60", "Lowest accepted diastolic blood pressure");
+        add("screening.maxDiastolic", "100", "Highest accepted diastolic blood pressure");
         add("appointment.cancelHoursBefore", "24", "Latest time to cancel/reschedule (hours before)");
         add("unit.expiryDays.WHOLE_BLOOD", "35", "Shelf life of whole blood (days)");
         add("unit.expiryDays.RED_CELLS", "42", "Shelf life of red cells (days)");
@@ -93,6 +98,12 @@ public class SystemConfig {
             }
             if (key.equals("donor.maxAge") && number <= getInt("donor.minAge")) {
                 throw new IllegalArgumentException("Maximum age must be greater than minimum age");
+            }
+            if (key.equals("screening.minSystolic") && number >= getInt("screening.maxSystolic")
+                    || key.equals("screening.maxSystolic") && number <= getInt("screening.minSystolic")
+                    || key.equals("screening.minDiastolic") && number >= getInt("screening.maxDiastolic")
+                    || key.equals("screening.maxDiastolic") && number <= getInt("screening.minDiastolic")) {
+                throw new IllegalArgumentException("The lowest blood pressure must be less than the highest");
             }
         }
         values.put(key, value);

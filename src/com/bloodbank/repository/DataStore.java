@@ -106,20 +106,26 @@ public class DataStore {
         addDemoUnits(central, BloodGroup.B_POS, ComponentType.PLATELETS, 2);
         addDemoUnits(giza, BloodGroup.O_POS, ComponentType.RED_CELLS, 4);
         addDemoUnits(giza, BloodGroup.AB_POS, ComponentType.PLASMA, 2);
+        // for the inventory screen: one unit expiring soon and one already past its date
+        addDemoUnit(central, BloodGroup.A_POS, ComponentType.PLATELETS, LocalDate.now().minusDays(3));
+        addDemoUnit(central, BloodGroup.O_POS, ComponentType.RED_CELLS, LocalDate.now().minusDays(45));
 
         addLog("SYSTEM", "SEED_DATA", "Demo data loaded");
     }
 
     private void addDemoUnits(BloodBank bank, BloodGroup group, ComponentType component, int count) {
-        int shelfLife = config.getInt("unit.expiryDays." + component);
         for (int i = 0; i < count; i++) {
-            LocalDate collected = LocalDate.now().minusDays(i);
-            BloodUnit unit = new BloodUnit(String.format("BU-%04d", bloodUnits.size() + 1),
-                    group, component, collected, collected.plusDays(shelfLife));
-            unit.setStatus(UnitStatus.AVAILABLE);
-            bloodUnits.add(unit);
-            bank.addUnit(unit);
+            addDemoUnit(bank, group, component, LocalDate.now().minusDays(i));
         }
+    }
+
+    private void addDemoUnit(BloodBank bank, BloodGroup group, ComponentType component, LocalDate collected) {
+        int shelfLife = config.getInt("unit.expiryDays." + component);
+        BloodUnit unit = new BloodUnit(String.format("BU-%04d", bloodUnits.size() + 1),
+                group, component, collected, collected.plusDays(shelfLife));
+        unit.setStatus(UnitStatus.AVAILABLE);
+        bloodUnits.add(unit);
+        bank.addUnit(unit);
     }
 
 

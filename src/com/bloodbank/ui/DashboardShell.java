@@ -90,7 +90,7 @@ public class DashboardShell extends JFrame {
                 addScreen("Reports", new ReportsPanel());
                 break;
             case DONOR:
-                addScreen("My Profile", new DonorRegistrationPanel());
+                addScreen("My Profile", new DonorProfilePanel());
                 addScreen("Eligibility", new EligibilityPanel());
                 addScreen("Book Appointment", new BookAppointmentPanel());
                 addScreen("Donation History", new DonationHistoryPanel());
@@ -100,9 +100,9 @@ public class DashboardShell extends JFrame {
             case BLOOD_BANK_STAFF:
                 Supplier<BloodBank> bank = ((BloodBankStaff) user)::getBloodBank;
                 addScreen("Screening", new ScreeningPanel());
-                addScreen("Record Donation", new RecordDonationPanel());
-                addScreen("Test Results", new TestResultsPanel());
-                addScreen("Inventory", new InventoryPanel());
+                addScreen("Record Donation", new RecordDonationPanel(bank));
+                addScreen("Test Results", new TestResultsPanel(bank));
+                addScreen("Inventory", new InventoryPanel(bank));
                 addScreen("Request Queue", new RequestQueuePanel(ModuleWiring.REQUESTS, bank, () -> bank.get().getAvailableUnits()));
                 addScreen("Emergency Alerts", new EmergencyAlertPanel(ModuleWiring.ALERTS, ModuleWiring.REQUESTS, bank, ModuleWiring::donors));
                 break;

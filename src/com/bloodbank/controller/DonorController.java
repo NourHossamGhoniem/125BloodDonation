@@ -41,7 +41,7 @@ public class DonorController {
     private final DonorRepository donors = DonorRepository.getInstance();
     private Clock clock = Clock.systemDefaultZone();
     private AlertResponseListener alertListener;
-    // Kareem plugs his donations in here (see README). Until then the history is empty.
+    // Kareem's DonationController.historyFor is plugged in here at startup (ModuleWiring.connect).
     private Function<Donor, List<HistoryEntry>> historyProvider = d -> new ArrayList<>();
 
     public void setClock(Clock clock) { this.clock = clock; }                       // used by tests

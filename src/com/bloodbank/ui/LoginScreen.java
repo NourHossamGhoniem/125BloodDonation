@@ -2,6 +2,7 @@ package com.bloodbank.ui;
 
 import com.bloodbank.model.User;
 import com.bloodbank.service.AuthService;
+import com.bloodbank.ui.donor.DonorRegistrationPanel;
 
 import javax.swing.*;
 import java.awt.*;
@@ -56,18 +57,23 @@ public class LoginScreen extends JFrame {
         c.gridy = 4;
         form.add(forgotButton, c);
 
-        messageLabel.setForeground(Color.RED);
+        JButton registerButton = new JButton("New donor? Register here");
         c.gridy = 5;
+        form.add(registerButton, c);
+
+        messageLabel.setForeground(Color.RED);
+        c.gridy = 6;
         form.add(messageLabel, c);
 
         JLabel hint = new JLabel("<html><small>Demo logins are listed in README.md<br>"
                 + "(e.g. admin@bloodbank.com / Admin@123)</small></html>");
         hint.setForeground(Color.GRAY);
-        c.gridy = 6;
+        c.gridy = 7;
         form.add(hint, c);
 
         loginButton.addActionListener(e -> doLogin());
         forgotButton.addActionListener(e -> forgotPassword());
+        registerButton.addActionListener(e -> DonorRegistrationPanel.showDialog(this));
         getRootPane().setDefaultButton(loginButton); // Enter key logs in
 
         add(form);

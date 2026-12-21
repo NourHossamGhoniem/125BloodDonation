@@ -4,71 +4,69 @@ skinparam style strictuml
 skinparam sequenceMessageAlign center
 
 actor "Blood Bank Staff" as Staff
-participant "DonationPanel\n(UI)" as UI
+participant "ScreeningPanel /\nRecordDonationPanel" as UI
 participant "DonationController" as DC
 participant "HealthScreening" as HS
 participant "Donor" as Donor
 participant "Donation" as Don
-participant "BloodUnit" as Unit
 participant "BloodUnitRepository" as UR
 participant "BloodBank" as Bank
 participant "DonationRepository" as DR
-participant "AppointmentHook\n(Sama)" as Hook
-participant "AuditLog" as Log
+participant "AppointmentController\n(Sama)" as AC
+participant "DataStore\n(audit log)" as Log
 
 == UC-20 Screen Donor ==
-Staff -> UI : enter weight, hemoglobin,\nblood pressure, temperature
-UI -> DC : screenDonor(staffId, donor, weight, hb, bp, temp)
+Staff -> UI : choose donor, enter weight, hemoglobin,\nblood pressure, temperature
+UI -> DC : screenDonor(donor, weight, hb, bp, temp)
 create HS
-DC -> HS : new HealthScreening(...)
+DC -> HS : new HealthScreening(donor, ...)
 DC -> HS : evaluate(config)
 HS --> DC : passed / failed (+ deferralReason)
 
 alt screening FAILED
-    DC -> DR : saveDeferral(donorId, screening)
-    DC -> Log : record(SCREENING_FAILED, reason)
+    DC -> DR : saveDeferral(screening)
+    DC -> Log : addLog(SCREENING_FAILED, reason)
     DC --> UI : screening (passed = false)
-    UI --> Staff : show "FAILED - donor deferred" + reason
-    note right of UI : Record Donation button stays disabled (FR-17)
+    UI --> Staff : "FAILED - donor deferred" + reason
 else screening PASSED
-    DC -> Log : record(SCREENING_PASSED)
+    DC -> DC : remember passed screening for today
+    DC -> Log : addLog(SCREENING_PASSED)
     DC --> UI : screening (passed = true)
-    UI --> Staff : show "PASSED"
+    UI --> Staff : "PASSED"
 
     == UC-21 Record Donation ==
-    Staff -> UI : enter volume, choose components,\nclick "Record donation"
-    UI -> DC : recordDonation(staffId, donor, bank, screening,\nvolumeMl, components, groupIfUnknown, appointmentId)
-    DC -> Donor : checkEligibility(config, today)
-    Donor --> DC : eligible?
+    Staff -> UI : choose appointment (or walk-in), volume,\ncomponents, click "Record donation"
+    UI -> DC : recordDonation(donor, bank, volumeMl,\ncomponents, groupIfUnknown, appointmentId)
+    DC -> Donor : evaluateEligibility(today)
+    Donor --> DC : eligible? (age, weight, 90 days)
 
-    alt donor NOT eligible (less than 90 days)
-        DC --> UI : IllegalStateException("not eligible, next date ...")
+    alt donor NOT eligible
+        DC --> UI : IllegalStateException(reason)
         UI --> Staff : show error message
     else donor eligible
-        opt donor's blood group is Unknown
+        opt donor's blood group is unknown
             DC -> Donor : setBloodGroup(groupIfUnknown)
         end
         create Don
-DC -> Don : new Donation(id, date, volumeMl, donorId, bankId, screening)
+        DC -> Don : new Donation(id, today, volumeMl, donor, bank, screening)
         DC -> Don : createUnits(group, components, config, codeSupplier)
         loop for each chosen component
             Don -> UR : nextUnitCode(bankId, date)
             UR --> Don : unitCode
-            create Unit
-            Don -> Unit : new BloodUnit(code, group, component,\ncollectionDate, expiry = date + shelf life,\nQUARANTINED)
+            Don -> Don : new BloodUnit(code, ..., expiry = date + shelf life)\nstatus QUARANTINED
         end
         Don --> DC : units
         loop for each unit
             DC -> UR : save(unit)
             DC -> Bank : addUnit(unit)
-            DC -> Log : record(UNIT_CREATED)
+            DC -> Log : addLog(UNIT_CREATED)
         end
         DC -> DR : save(donation)
         DC -> Donor : setLastDonationDate(today)
         opt donor came with an appointment
-            DC -> Hook : markCompleted(appointmentId)
+            DC -> AC : markCompleted(appointmentId)
         end
-        DC -> Log : record(DONATION_RECORDED)
+        DC -> Log : addLog(DONATION_RECORDED)
         DC --> UI : donation
         UI --> Staff : "Donation recorded, units QUARANTINED\nuntil lab results are entered"
     end

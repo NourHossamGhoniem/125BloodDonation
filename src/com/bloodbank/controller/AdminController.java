@@ -1,7 +1,9 @@
 package com.bloodbank.controller;
 
+import com.bloodbank.enums.BloodGroup;
 import com.bloodbank.enums.HospitalStatus;
 import com.bloodbank.enums.NotificationChannel;
+import com.bloodbank.enums.UnitStatus;
 import com.bloodbank.enums.UserRole;
 import com.bloodbank.model.*;
 import com.bloodbank.repository.DataStore;
@@ -23,8 +25,12 @@ public class AdminController {
     public static final String REPORT_HOSPITALS = "Hospital Verification";
     public static final String REPORT_AUDIT = "Audit Activity";
     public static final String REPORT_NOTIFICATIONS = "Notification Delivery";
+    public static final String REPORT_STOCK = "Blood Stock";
+    public static final String REPORT_REQUESTS = "Blood Requests";
+    public static final String REPORT_WASTED = "Expired and Discarded Units";
     public static final String[] REPORT_TYPES = {
-            REPORT_OVERVIEW, REPORT_USERS, REPORT_HOSPITALS, REPORT_AUDIT, REPORT_NOTIFICATIONS
+            REPORT_OVERVIEW, REPORT_USERS, REPORT_HOSPITALS, REPORT_AUDIT, REPORT_NOTIFICATIONS,
+            REPORT_STOCK, REPORT_REQUESTS, REPORT_WASTED
     };
 
     public static final UserRole[] CREATABLE_ROLES = {UserRole.BLOOD_BANK_STAFF, UserRole.ADMIN};
@@ -236,6 +242,15 @@ public class AdminController {
         } else if (type.equals(REPORT_NOTIFICATIONS)) {
             report = new Report(type, from, to, actor(), "Channel", "Messages", "SMS attempts");
             buildNotificationReport(report, from, to);
+        } else if (type.equals(REPORT_STOCK)) {
+            report = new Report(type, from, to, actor(), "Blood bank", "Blood group", "Available", "Quarantined", "Reserved", "Low stock");
+            buildStockReport(report);
+        } else if (type.equals(REPORT_REQUESTS)) {
+            report = new Report(type, from, to, actor(), "Request", "Date", "Hospital", "Blood bank", "Urgency", "Status", "Units");
+            buildRequestReport(report, from, to);
+        } else if (type.equals(REPORT_WASTED)) {
+            report = new Report(type, from, to, actor(), "Unit", "Blood group", "Component", "Blood bank", "Expiry", "Status");
+            buildWastedReport(report, from, to);
         } else {
             throw new IllegalArgumentException("Unknown report type: " + type);
         }
@@ -259,6 +274,48 @@ public class AdminController {
         report.addRow("Blood units", store.getBloodUnits().size());
         report.addRow("Blood requests", store.getBloodRequests().size());
         report.addRow("Emergency alerts", store.getEmergencyAlerts().size());
+    }
+
+    /** Current stock of every blood bank, one row per blood group (FR-45). */
+    private void buildStockReport(Report report) {
+        int min = store.getConfig().getInt("stock.lowThreshold");
+        for (BloodBank bank : store.getBloodBanks()) {
+            for (BloodGroup group : BloodGroup.values()) {
+                int quarantined = 0, reserved = 0;
+                for (BloodUnit u : bank.getAllUnits()) {
+                    if (u.getBloodGroup() == group && !u.isExpired()) {
+                        if (u.getStatus() == UnitStatus.QUARANTINED) quarantined++;
+                        if (u.getStatus() == UnitStatus.RESERVED) reserved++;
+                    }
+                }
+                int available = bank.getGroupTotal(group);
+                report.addRow(bank.getName(), group.getLabel(), available, quarantined, reserved, available < min ? "YES" : "");
+            }
+        }
+    }
+
+    private void buildRequestReport(Report report, LocalDate from, LocalDate to) {
+        for (BloodRequest r : store.getBloodRequests()) {
+            if (inRange(r.getRequestDate(), from, to)) {
+                Hospital h = r.getHospital();
+                report.addRow("#" + r.getRequestId(), r.getRequestDate().toLocalDate(), h == null ? "-" : h.getName(),
+                        r.getBloodBank().getName(), r.getUrgency(), r.getStatus(), r.totalAllocated() + "/" + r.totalRequested());
+            }
+        }
+    }
+
+    /** Units that were wasted: expired (expiry date in the period) or discarded. */
+    private void buildWastedReport(Report report, LocalDate from, LocalDate to) {
+        for (BloodBank bank : store.getBloodBanks()) {
+            for (BloodUnit u : bank.getAllUnits()) {
+                boolean expired = u.getStatus() == UnitStatus.EXPIRED
+                        && !u.getExpiryDate().isBefore(from) && !u.getExpiryDate().isAfter(to);
+                if (expired || u.getStatus() == UnitStatus.DISCARDED) {
+                    report.addRow(u.getUnitCode(), u.getBloodGroup().getLabel(), u.getComponent(), bank.getName(),
+                            u.getExpiryDate(), u.getStatus());
+                }
+            }
+        }
     }
 
     private void buildUserReport(Report report) {

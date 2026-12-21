@@ -1,6 +1,8 @@
 package com.bloodbank.service;
 
 import com.bloodbank.enums.NotificationChannel;
+import com.bloodbank.model.BloodBank;
+import com.bloodbank.model.BloodBankStaff;
 import com.bloodbank.model.Notification;
 import com.bloodbank.model.SystemConfig;
 import com.bloodbank.model.User;
@@ -26,6 +28,18 @@ public class NotificationService {
     private final Random random = new Random();
 
     private NotificationService() {
+    }
+
+    /** Sends the message to every staff member of this blood bank (low stock, expiry, unsafe results). */
+    public int notifyBankStaff(BloodBank bank, String message) {
+        int sent = 0;
+        for (User u : new ArrayList<>(store.getUsers())) {
+            if (u instanceof BloodBankStaff && ((BloodBankStaff) u).getBloodBank() == bank) {
+                notifyUser(u, message);
+                sent++;
+            }
+        }
+        return sent;
     }
 
     public Notification notifyUser(User user, String message) {

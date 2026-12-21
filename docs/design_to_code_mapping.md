@@ -129,6 +129,6 @@ How the state affects the rest of the system: `AuthService.login()` only lets ho
 | NFR-07 suggests bcrypt | Salted SHA-256 from the Java standard library (no extra library needed) |
 | SMS / email gateway (external actor) | Simulated: messages are printed to the console; SMS failures are simulated with `sms.failRate` and invalid phone numbers |
 | FR-45 export as PDF or CSV | CSV export |
-| FR-45 stock / requests / expired units reports | The *System Overview* report counts donations, units, requests and alerts; detailed stock and request reports will be added with Kareem's and Sara's modules |
+| FR-45 stock / requests / expired units reports | *Blood Stock*, *Blood Requests* and *Expired and Discarded Units* reports in `AdminController.generateReport`, next to the overview, user, hospital, audit and notification reports |
 | Database with daily backup (NFR-05) | In-memory `DataStore` with demo data |
 | Web app, HTTPS, Arabic/English (NFR-08, 13, 14) | Desktop Java Swing app, English only |
